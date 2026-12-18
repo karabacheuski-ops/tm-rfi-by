@@ -2443,6 +2443,7 @@
               ${t.recurrence && t.recurrence !== 'none' ? `<span class="m-item">🔁 ${esc(fmtRec(t.recurrence))}</span>` : ''}
               ${t.time_priority && TP_LABELS[t.time_priority] ? `<span class="m-item m-tp-${esc(t.time_priority)}">${TP_LABELS[t.time_priority]}</span>` : ''}
               ${subs.length ? `<span class="m-item m-sub" onclick="toggleCardSubs('${t.id}', event)" title="Раскрыть подзадачи">🌿 ${doneSub}/${subs.length}</span>` : ''}
+              ${isDone ? `<button class="btn btn-sm" style="padding:1px 6px;font-size:11px;line-height:1.3;" title="Отправить эту задачу в архив" onclick="archiveSingleTask('${escJs(t.id)}', event)">📦 В архив</button>` : ''}
               ${showProj ? `<span class="m-item" style="margin-left:auto;"># ${esc(t.project)}</span>` : ''}
             </div>
             ${expanded && subs.length ? `
@@ -2802,10 +2803,14 @@
     }
     function tmArchiveTask() {
       const id = document.getElementById('tm-id').value;
+      closeModal('task-modal-bg');
+      archiveSingleTask(id);
+    }
+    function archiveSingleTask(id, ev) {
+      if (ev) ev.stopPropagation();
       if (!id || String(id).startsWith('TMP-')) return;
       const idx = STATE.tasks.findIndex(x => x.id === id);
       const removed = idx >= 0 ? STATE.tasks[idx] : null;
-      closeModal('task-modal-bg');
       if (removed) {
         STATE.tasks = STATE.tasks.filter(x => x.id !== id);
         STATE.archiveCount = (STATE.archiveCount || 0) + 1;
