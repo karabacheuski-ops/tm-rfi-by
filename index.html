@@ -547,6 +547,19 @@
     .conflict-banner.open { display: flex; }
     .conflict-banner.ok { background: rgba(37,184,76,0.1); border-color: rgba(37,184,76,0.35); color: var(--ok); }
     @media (max-width: 960px) { .day-grid { grid-template-columns: 1fr; } }
+    .att-zone { border: 1px dashed var(--border-strong); border-radius: 9px; padding: 9px 10px; background: var(--card); display: flex; flex-direction: column; gap: 8px; transition: .15s; }
+    .att-zone.drag-over { border-color: var(--accent); background: rgba(220,76,62,.08); }
+    .att-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .att-thumb { position: relative; width: 92px; height: 74px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--panel); cursor: zoom-in; }
+    .att-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .att-file { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel); font-size: 12px; color: var(--text-2); max-width: 100%; }
+    .att-file a { color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+    .att-file a:hover { text-decoration: underline; }
+    .att-del { background: rgba(0,0,0,.65); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 12px; line-height: 18px; text-align: center; cursor: pointer; padding: 0; }
+    .att-thumb .att-del { position: absolute; top: 3px; right: 3px; }
+    #img-lightbox { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,.86); display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
+    #img-lightbox.open { display: flex; }
+    #img-lightbox img { max-width: 94vw; max-height: 90vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
   </style>
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
@@ -762,6 +775,20 @@
           <div>
             <span class="attr-lbl">Описание</span>
             <textarea id="tm-notes" class="tm-notes" placeholder="Добавьте заметки, ссылки или детали..." onchange="tmSaveMeta()"></textarea>
+          </div>
+          <div id="tm-att-zone" class="att-zone"
+               ondragover="event.preventDefault();this.classList.add('drag-over')"
+               ondragleave="this.classList.remove('drag-over')"
+               ondrop="onAttDrop(event,'')">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="attr-lbl" style="margin:0;">📎 Вложения и скриншоты <span id="tm-att-cnt"></span></span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span style="font-size:11px;color:var(--muted);">Ctrl+V для скрина</span>
+                <button class="btn btn-sm" onclick="triggerAttPick('')">📎 Прикрепить</button>
+              </div>
+            </div>
+            <div id="tm-att-list" class="att-grid"></div>
+            <input id="tm-att-input" type="file" multiple style="display:none;" onchange="onAttFileInput(this)" />
           </div>
           <div class="pomo-bar">
             <div style="display:flex;align-items:center;gap:8px;">
@@ -985,6 +1012,9 @@
     <button class="icon-btn" onclick="pomoReset()" title="Сброс">✕</button>
   </div>
 
+  <div id="img-lightbox" onclick="this.classList.remove('open')">
+    <img id="img-lightbox-pic" src="" alt="Просмотр скриншота" />
+  </div>
   <div id="toast" class="toast"><span id="toast-msg"></span><button id="toast-undo" style="display:none;" onclick="runUndo()">Отменить</button></div>
 
     <script>
@@ -1145,7 +1175,8 @@
       openComposerCol: null, renamingCol: null, addingCol: false,
       collapsedCols: {}, expandedCards: {}, openMenuCol: null, undoFn: null,
       kbLinkEditorOpen: false, quick15Only: false, staleOnly: false, editingSubKey: '',
-      archiveTasks: [], archiveCount: 0, archiveLoaded: false, archiveLoading: false
+      archiveTasks: [], archiveCount: 0, archiveLoaded: false, archiveLoading: false,
+      attachments: []
     };
     let POMO = { seconds: 1500, running: false, timer: null, taskTitle: '' };
 
@@ -1349,7 +1380,7 @@
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({
           tasks: STATE.tasks, projectsFull: STATE.projectsFull, globalColumns: STATE.globalColumns,
-          knowledgeBase: STATE.knowledgeBase, templates: STATE.templates, todayCapacity: STATE.todayCapacity,
+          knowledgeBase: STATE.knowledgeBase, attachments: STATE.attachments, templates: STATE.templates, todayCapacity: STATE.todayCapacity,
           staleIds: STATE.staleIds, dndUntilIso: STATE.dndUntilIso, archiveCount: STATE.archiveCount,
           todayStr: STATE.todayStr, tzOffset: STATE.tzOffset,
           sheetUrl: STATE.sheetUrl, kbFolderUrl: STATE.kbFolderUrl, notebookLmDocUrl: STATE.notebookLmDocUrl,
@@ -1376,6 +1407,7 @@
           STATE.projectsFull = data.projectsFull || [];
           STATE.globalColumns = data.globalColumns || [];
           STATE.knowledgeBase = data.knowledgeBase || [];
+          STATE.attachments = data.attachments || [];
           STATE.templates = data.templates || STATE.templates || [];
           STATE.todayCapacity = data.todayCapacity || null;
           STATE.staleIds = data.staleIds || [];
@@ -1822,14 +1854,17 @@
       }
       const subs = t.subtasks_list || [];
       const doneCnt = subs.filter(s => s.done).length;
+      renderTaskAttachmentsUi(t.id);
       document.getElementById('tm-sub-cnt').textContent = subs.length ? (doneCnt + '/' + subs.length) : '';
       document.getElementById('tm-prog').style.width = subs.length ? Math.round(doneCnt * 100 / subs.length) + '%' : '0%';
       document.getElementById('tm-subs').innerHTML = subs.map(s => {
         const isEdit = STATE.editingSubKey === (t.id + ':' + s.id);
+        const subAtts = (STATE.attachments || []).filter(a => a.task_id === t.id && a.subtask_id === s.id);
         const badges = [
           s.due_iso ? `<span class="m-item" style="font-size:11px;color:var(--tomorrow);">📅 ${esc(s.due_iso.slice(5,10))} ${esc(s.due_iso.slice(11,16))}</span>` : '',
           s.remind_at_iso ? `<span class="m-item" style="font-size:11px;color:var(--muted);">🔔 ${esc(s.remind_at_iso.slice(11,16))}</span>` : '',
           (s.priority && s.priority !== 'P3') ? `<span class="m-item" style="font-size:11px;font-weight:600;">${esc(s.priority)}</span>` : '',
+          subAtts.length ? `<span class="m-item" style="font-size:11px;color:var(--ok);">📎 ${subAtts.length}</span>` : '',
           s.notes ? `<span class="m-item" style="font-size:11px;color:var(--muted);" title="${esc(s.notes)}">📝</span>` : ''
         ].filter(Boolean).join(' ');
         const editorHtml = isEdit ? `
@@ -1849,6 +1884,13 @@
                 </select>
               </div>
               <div><span class="attr-lbl">Заметка</span><input id="sub-ed-notes-${esc(s.id)}" value="${esc(s.notes || '')}" placeholder="Детали..." style="width:100%" /></div>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:6px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="attr-lbl" style="margin:0;">📎 Файлы и скрины подзадачи (${subAtts.length})</span>
+                <button class="btn btn-sm" onclick="triggerAttPick('${escJs(s.id)}')">📎 Прикрепить</button>
+              </div>
+              ${subAtts.length ? `<div class="att-grid">${renderAttItemsHtml(subAtts)}</div>` : ''}
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
               <div style="display:flex;gap:4px;">
@@ -2397,6 +2439,7 @@
               ${t.remind_at_iso && !isDone ? `<span class="m-item" title="Напоминание в Telegram">🔔 ${esc(t.remind_at_iso.slice(11, 16))}</span>` : ''}
               ${t.meet_url ? `<a class="m-item" style="color:var(--ok);text-decoration:none;font-weight:500;" href="${esc(t.meet_url)}" target="_blank" onclick="event.stopPropagation()">📹 Meet</a><button class="m-item" style="background:none;border:none;padding:0 2px;cursor:pointer;color:var(--ok);" title="Скопировать приглашение Meet для коллег" onclick="event.stopPropagation();copyMeetInvite('${escJs(t.id)}')">📋</button>` : ''}
               ${t.doc_url ? `<a class="m-item" style="color:var(--p3);text-decoration:none;" href="${esc(t.doc_url)}" target="_blank" onclick="event.stopPropagation()">📄 Doc</a>` : ''}
+              ${(() => { const ac = (STATE.attachments || []).filter(a => a.task_id === t.id).length; return ac ? `<span class="m-item" title="Прикреплённые файлы и скриншоты">📎 ${ac}</span>` : ''; })()}
               ${t.recurrence && t.recurrence !== 'none' ? `<span class="m-item">🔁 ${esc(fmtRec(t.recurrence))}</span>` : ''}
               ${t.time_priority && TP_LABELS[t.time_priority] ? `<span class="m-item m-tp-${esc(t.time_priority)}">${TP_LABELS[t.time_priority]}</span>` : ''}
               ${subs.length ? `<span class="m-item m-sub" onclick="toggleCardSubs('${t.id}', event)" title="Раскрыть подзадачи">🌿 ${doneSub}/${subs.length}</span>` : ''}
@@ -3116,6 +3159,149 @@
 
       document.getElementById('content').innerHTML = navBar + stripHtml + '<div class="day-grid">' + leftHtml + timelineHtml + '</div>';
     }
+
+    /* ---------- Private Attachments (Screenshots & Docs for Tasks & Subtasks) ---------- */
+    let ATT_PICK_SUB_ID = '';
+    function getFilesApiBase() {
+      return (typeof TM_API_BASE === 'string' && TM_API_BASE) ? (TM_API_BASE.replace(/\/+$/, '') + '/files.php') : '';
+    }
+    function getAttStreamUrl(attId, download) {
+      const base = getFilesApiBase();
+      const tok = (typeof tmGetToken === 'function') ? tmGetToken() : '';
+      if (!base || !tok) return '#';
+      return base + '?action=get&id=' + encodeURIComponent(attId) + '&token=' + encodeURIComponent(tok) + (download ? '&download=1' : '');
+    }
+    function fmtBytes(n) {
+      const b = Number(n || 0);
+      if (b < 1024) return b + ' Б';
+      if (b < 1048576) return Math.round(b / 1024) + ' КБ';
+      return (b / 1048576).toFixed(1) + ' МБ';
+    }
+    function openLightbox(url) {
+      const lb = document.getElementById('img-lightbox');
+      const pic = document.getElementById('img-lightbox-pic');
+      if (!lb || !pic) return;
+      pic.src = url;
+      lb.classList.add('open');
+    }
+    function renderAttItemsHtml(list) {
+      return list.map(a => {
+        const isImg = String(a.mime_type || '').startsWith('image/');
+        const url = getAttStreamUrl(a.id, false);
+        const dlUrl = getAttStreamUrl(a.id, true);
+        if (isImg) {
+          return `
+            <div class="att-thumb" title="${esc(a.orig_name)} (${fmtBytes(a.size_bytes)})" onclick="openLightbox('${escJs(url)}')">
+              <img src="${esc(url)}" alt="${esc(a.orig_name)}" loading="lazy" />
+              <button class="att-del" title="Удалить" onclick="event.stopPropagation();deleteAttachment('${escJs(a.id)}')">×</button>
+            </div>`;
+        }
+        const ico = String(a.mime_type || '').includes('pdf') ? '📕' : '📄';
+        return `
+          <div class="att-file">
+            <span>${ico}</span>
+            <a href="${esc(dlUrl)}" target="_blank" title="${esc(a.orig_name)}">${esc(a.orig_name)}</a>
+            <span style="font-size:10.5px;color:var(--muted);">${fmtBytes(a.size_bytes)}</span>
+            <button class="att-del" title="Удалить" onclick="deleteAttachment('${escJs(a.id)}')">×</button>
+          </div>`;
+      }).join('');
+    }
+    function renderTaskAttachmentsUi(taskId) {
+      const box = document.getElementById('tm-att-list');
+      const cntEl = document.getElementById('tm-att-cnt');
+      if (!box) return;
+      const list = (STATE.attachments || []).filter(a => a.task_id === taskId && !a.subtask_id);
+      if (cntEl) cntEl.textContent = list.length ? ('(' + list.length + ')') : '';
+      box.innerHTML = list.length ? renderAttItemsHtml(list) : '<span style="font-size:12px;color:var(--muted);">Перетащи сюда файлы, нажми «Прикрепить» или вставь скрин через Ctrl+V</span>';
+    }
+    function triggerAttPick(subtaskId) {
+      ATT_PICK_SUB_ID = subtaskId || '';
+      const inp = document.getElementById('tm-att-input');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+    function onAttFileInput(inp) {
+      const taskId = document.getElementById('tm-id').value;
+      if (inp.files && inp.files.length) uploadAttachmentFiles(inp.files, taskId, ATT_PICK_SUB_ID);
+    }
+    function onAttDrop(ev, subtaskId) {
+      ev.preventDefault();
+      if (ev.currentTarget) ev.currentTarget.classList.remove('drag-over');
+      const taskId = document.getElementById('tm-id').value;
+      const files = ev.dataTransfer && ev.dataTransfer.files;
+      if (files && files.length) uploadAttachmentFiles(files, taskId, subtaskId || '');
+    }
+    function uploadAttachmentFiles(fileList, taskId, subtaskId) {
+      const base = getFilesApiBase();
+      const tok = (typeof tmGetToken === 'function') ? tmGetToken() : '';
+      if (!base || !tok) {
+        return toast('📎 Вложения доступны в веб-версии https://tm.rfi.by');
+      }
+      if (!taskId || String(taskId).startsWith('TMP-')) {
+        return toast('⏳ Подожди секунду — задача сохраняется');
+      }
+      const files = Array.from(fileList);
+      toast('⬆️ Загружаю файлов: ' + files.length + '...');
+      Promise.all(files.map(f => {
+        const fd = new FormData();
+        fd.append('task_id', taskId);
+        fd.append('subtask_id', subtaskId || '');
+        fd.append('file', f, f.name || ('screenshot_' + Date.now() + '.png'));
+        return fetch(base + '?action=upload', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + tok },
+          body: fd
+        }).then(r => r.json()).then(j => {
+          if (!j || !j.ok) throw new Error((j && j.error) || 'Ошибка загрузки');
+          return j.data;
+        });
+      }))
+      .then(uploaded => {
+        STATE.attachments = uploaded.concat(STATE.attachments || []);
+        saveLocalCache();
+        const curTask = STATE.tasks.find(x => x.id === taskId);
+        if (curTask) fillTaskModal(curTask);
+        render();
+        toast('✅ Прикреплено (' + uploaded.length + ')');
+      })
+      .catch(e => toast('Ошибка загрузки: ' + e.message));
+    }
+    function deleteAttachment(attId) {
+      const base = getFilesApiBase();
+      const tok = (typeof tmGetToken === 'function') ? tmGetToken() : '';
+      if (!base || !tok) return;
+      STATE.attachments = (STATE.attachments || []).filter(a => a.id !== attId);
+      const taskId = document.getElementById('tm-id').value;
+      const curTask = STATE.tasks.find(x => x.id === taskId);
+      if (curTask) fillTaskModal(curTask);
+      saveLocalCache(); render();
+      toast('🗑 Вложение удалено');
+      fetch(base + '?action=delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+        body: JSON.stringify({ id: attId })
+      }).catch(() => {});
+    }
+    // Instant Ctrl+V screenshot paste when task modal is open!
+    window.addEventListener('paste', function (ev) {
+      const modal = document.getElementById('task-modal-bg');
+      if (!modal || !modal.classList.contains('open')) return;
+      const items = (ev.clipboardData && ev.clipboardData.items) || [];
+      const pastedFiles = [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].kind === 'file') {
+          const f = items[i].getAsFile();
+          if (f) pastedFiles.push(f);
+        }
+      }
+      if (!pastedFiles.length) return;
+      ev.preventDefault();
+      const taskId = document.getElementById('tm-id').value;
+      let subId = '';
+      if (STATE.editingSubKey && STATE.editingSubKey.startsWith(taskId + ':')) {
+        subId = STATE.editingSubKey.slice((taskId + ':').length);
+      }
+      uploadAttachmentFiles(pastedFiles, taskId, subId);
+    });
 
     restoreLocalCache();
     loadDashboard(false);
