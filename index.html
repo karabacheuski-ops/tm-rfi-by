@@ -1867,11 +1867,19 @@
           subAtts.length ? `<span class="m-item" style="font-size:11px;color:var(--ok);">📎 ${subAtts.length}</span>` : '',
           s.notes ? `<span class="m-item" style="font-size:11px;color:var(--muted);" title="${esc(s.notes)}">📝</span>` : ''
         ].filter(Boolean).join(' ');
+        const subDueDate = s.due_iso ? s.due_iso.slice(0, 10) : '';
+        const subDueTime = (s.due_iso && s.due_iso.length >= 16) ? s.due_iso.slice(11, 16) : '';
         const editorHtml = isEdit ? `
           <div style="margin:6px 0 6px 22px;padding:9px;background:var(--card);border:1px solid var(--border-strong);border-radius:8px;display:flex;flex-direction:column;gap:7px;">
             <input id="sub-ed-text-${esc(s.id)}" value="${esc(s.text)}" placeholder="Текст подзадачи" style="width:100%" />
             <div class="row">
-              <div><span class="attr-lbl">Срок подзадачи</span><input id="sub-ed-due-${esc(s.id)}" type="datetime-local" value="${esc(s.due_iso ? s.due_iso.slice(0,16) : '')}" style="width:100%" /></div>
+              <div>
+                <span class="attr-lbl">📅 Дата подзадачи</span>
+                <div style="display:flex;gap:4px;">
+                  <input id="sub-ed-date-${esc(s.id)}" type="date" value="${esc(subDueDate)}" style="flex:1;min-width:0;" />
+                  <input id="sub-ed-time-${esc(s.id)}" type="time" value="${esc(subDueTime)}" style="width:92px;" title="Время (по умолч. 09:00)" />
+                </div>
+              </div>
               <div><span class="attr-lbl">🔔 Напоминание (TG)</span><input id="sub-ed-rem-${esc(s.id)}" type="datetime-local" value="${esc(s.remind_at_iso ? s.remind_at_iso.slice(0,16) : '')}" style="width:100%" /></div>
             </div>
             <div class="row">
@@ -2104,26 +2112,42 @@
       if (t) fillTaskModal(t);
     }
     function subQuickRem(subId, minsBefore) {
-      const dueEl = document.getElementById('sub-ed-due-' + subId);
+      const dateEl = document.getElementById('sub-ed-date-' + subId);
+      const timeEl = document.getElementById('sub-ed-time-' + subId);
       const remEl = document.getElementById('sub-ed-rem-' + subId);
-      if (!dueEl || !dueEl.value) return toast('Сначала задай срок подзадачи');
-      const d = new Date(dueEl.value + ':00' + STATE.tzOffset);
+      if (!dateEl || !dateEl.value) return toast('Сначала выбери дату подзадачи');
+      const hm = (timeEl && timeEl.value) ? timeEl.value : '09:00';
+      const d = new Date(dateEl.value + 'T' + hm + ':00' + STATE.tzOffset);
       if (isNaN(d.getTime())) return;
       remEl.value = toLocalIso(new Date(d.getTime() - minsBefore * 60000)).slice(0, 16);
     }
     function tmSaveSub(taskId, subId) {
-      const dueVal = (document.getElementById('sub-ed-due-' + subId) || {}).value || '';
+      const dateVal = (document.getElementById('sub-ed-date-' + subId) || {}).value || '';
+      const timeVal = (document.getElementById('sub-ed-time-' + subId) || {}).value || '';
       const remVal = (document.getElementById('sub-ed-rem-' + subId) || {}).value || '';
+      const dueIso = dateVal ? (dateVal + 'T' + (timeVal || '09:00') + ':00' + STATE.tzOffset) : '';
+      let remindIso = remVal ? (remVal + ':00' + STATE.tzOffset) : '';
+      if (!remindIso && dueIso) {
+        const dt = new Date(dueIso);
+        if (!isNaN(dt.getTime())) remindIso = toLocalIso(new Date(dt.getTime() - 900000));
+      }
       const patch = {
         text: (document.getElementById('sub-ed-text-' + subId) || {}).value || '',
-        due_iso: dueVal ? (dueVal + ':00' + STATE.tzOffset) : '',
+        due_iso: dueIso,
+        remind_at_iso: dueIso ? remindIso : '',
         priority: (document.getElementById('sub-ed-pri-' + subId) || {}).value || 'P3',
         notes: (document.getElementById('sub-ed-notes-' + subId) || {}).value || ''
       };
-      if (remVal || !dueVal) patch.remind_at_iso = remVal ? (remVal + ':00' + STATE.tzOffset) : '';
       STATE.editingSubKey = '';
-      toast('Сохраняю подзадачу...');
-      google.script.run.withSuccessHandler(u => { updateLocalTask(u); toast('☑️ Подзадача обновлена'); }).apiUpdateSubtask(ACCESS_KEY, taskId, subId, patch);
+      // Instant 0ms Optimistic update
+      const curTask = STATE.tasks.find(x => x.id === taskId);
+      if (curTask && Array.isArray(curTask.subtasks_list)) {
+        const sub = curTask.subtasks_list.find(s => String(s.id) === String(subId));
+        if (sub) Object.assign(sub, patch, { reminded: false });
+        saveLocalCache(); fillTaskModal(curTask); render();
+      }
+      toast('☑️ Подзадача сохранена');
+      google.script.run.withSuccessHandler(u => { if (u) updateLocalTask(u); }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiUpdateSubtask(ACCESS_KEY, taskId, subId, patch);
     }
     function tmAiBreakdown() {
       const id = document.getElementById('tm-id').value;
