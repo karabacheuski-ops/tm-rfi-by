@@ -593,6 +593,9 @@
     #img-lightbox { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,.86); display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
     #img-lightbox.open { display: flex; }
     #img-lightbox img { max-width: 94vw; max-height: 90vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+    .col.col-drag-over { border-left: 3px solid var(--accent) !important; background: rgba(222,76,74,0.08); }
+    .col-grip { cursor: grab; color: var(--muted); font-size: 13px; padding: 2px 3px; user-select: none; line-height: 1; }
+    .col-grip:active { cursor: grabbing; }
   </style>
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
@@ -1676,6 +1679,12 @@
       const tmp = cols[idx]; cols[idx] = cols[t]; cols[t] = tmp;
       persistColumns(cols);
     }
+    function isMutedCol(col) {
+      if (!col) return false;
+      if (col.mute_reminders === true) return true;
+      if (col.mute_reminders === false) return false;
+      return /(жду|ожидан|пауза|отлож|бэклог|wait|hold)/i.test(String(col.title || ''));
+    }
     function onToggleDoneColumn(colId) {
       STATE.openMenuCol = null;
       const cols = getActiveColumns().map(c => Object.assign({}, c));
@@ -1683,6 +1692,52 @@
       if (!c) return;
       c.is_done = !c.is_done;
       persistColumns(cols);
+    }
+    function onToggleMuteColumn(colId) {
+      STATE.openMenuCol = null;
+      const cols = getActiveColumns().map(c => Object.assign({}, c));
+      const c = cols.find(x => x.id === colId);
+      if (!c) return;
+      c.mute_reminders = !isMutedCol(c);
+      persistColumns(cols);
+      toast(c.mute_reminders ? '🔕 Напоминания в колонке отключены' : '🔔 Напоминания в колонке включены');
+    }
+    let DRAG_COL_ID = '';
+    function onColDragStart(ev, colId) {
+      DRAG_COL_ID = colId;
+      ev.dataTransfer.effectAllowed = 'move';
+      try { ev.dataTransfer.setData('application/x-tm-col', colId); } catch (e) {}
+    }
+    function onColDragEnd() {
+      DRAG_COL_ID = '';
+      document.querySelectorAll('.col.col-drag-over,.col.drag-over').forEach(el => el.classList.remove('col-drag-over', 'drag-over'));
+    }
+    function onColDragOver(ev, colEl) {
+      ev.preventDefault();
+      if (DRAG_COL_ID) colEl.classList.add('col-drag-over');
+      else colEl.classList.add('drag-over');
+    }
+    function onColDragLeave(colEl) {
+      colEl.classList.remove('col-drag-over', 'drag-over');
+    }
+    function onColDrop(ev, targetColId, colEl) {
+      ev.preventDefault();
+      colEl.classList.remove('col-drag-over', 'drag-over');
+      if (DRAG_COL_ID) {
+        const srcId = DRAG_COL_ID;
+        DRAG_COL_ID = '';
+        if (srcId === targetColId) return;
+        const cols = getActiveColumns().map(c => Object.assign({}, c));
+        const fromIdx = cols.findIndex(x => x.id === srcId);
+        const toIdx = cols.findIndex(x => x.id === targetColId);
+        if (fromIdx < 0 || toIdx < 0) return;
+        const [moved] = cols.splice(fromIdx, 1);
+        cols.splice(toIdx, 0, moved);
+        persistColumns(cols);
+        return;
+      }
+      const taskId = ev.dataTransfer.getData('text/plain');
+      if (taskId) onMoveStage(taskId, targetColId);
     }
     function onDeleteColumn(colId) {
       STATE.openMenuCol = null;
@@ -1874,13 +1929,16 @@
       const cols = getColumnsForTask(t);
       const col = cols.find(c => c.id === colId) || getActiveColumns().find(c => c.id === colId);
       const isDoneCol = col ? Boolean(col.is_done) : (colId === 'done');
-      if (t.stage === colId && t.status === (isDoneCol ? 'done' : 'open')) return;
+      const isMuted = isMutedCol(col);
+      if (t.stage === colId && t.status === (isDoneCol ? 'done' : 'open') && (!isMuted || !t.remind_at_iso)) return;
       t.stage = colId; t.status = isDoneCol ? 'done' : 'open';
+      if (isMuted) { t.remind_at_iso = ''; t.reminded = 'true'; }
       saveLocalCache(); renderProjectTree(); render();
+      if (isMuted) toast('🔕 Напоминания выключены (' + (col ? col.title : colId) + ')');
       google.script.run.withSuccessHandler(res => {
         if (res && res.reloaded) { loadDashboard(); toast('🔁 Завершено + создан повтор'); }
         else updateLocalTask(res ? res.updated : null);
-      }).apiMoveStage(ACCESS_KEY, id, colId, isDoneCol);
+      }).apiMoveStage(ACCESS_KEY, id, colId, isDoneCol, isMuted);
     }
     function toggleCardSubs(id, ev) {
       if (ev) ev.stopPropagation();
@@ -2237,6 +2295,7 @@
       const targetCols = getColumnsForTask({ project: projVal });
       const stageCol = targetCols.find(c => c.id === stageVal);
       const isDoneStage = stageCol ? Boolean(stageCol.is_done) : (stageVal === 'done');
+      const isMutedStage = isMutedCol(stageCol);
       const patch = {
         title: document.getElementById('tm-title').value.trim(),
         notes: document.getElementById('tm-notes').value,
@@ -2254,7 +2313,11 @@
         context: (document.getElementById('tm-context') && document.getElementById('tm-context').value) || '',
         is_habit: Boolean(document.getElementById('tm-habit') && document.getElementById('tm-habit').checked)
       };
-      if (explicitRemind === true) {
+      if (isMutedStage) {
+        patch.remind_at_iso = '';
+        const remEl = document.getElementById('tm-remind');
+        if (remEl) remEl.value = '';
+      } else if (explicitRemind === true) {
         patch.remind_at_iso = remLocal ? (remLocal + ':00' + STATE.tzOffset) : '';
       }
       // Instant optimistic local update
@@ -2925,17 +2988,20 @@
           const items = list.filter(t => resolveTaskColId(t, cols, colIds) === c.id);
           const collapsed = Boolean(STATE.collapsedCols[c.id]);
           const isRenaming = STATE.renamingCol === c.id;
+          const muted = isMutedCol(c);
           return `
             <div class="col ${collapsed ? 'collapsed' : ''}" data-col-id="${esc(c.id)}"
-                 ondragover="event.preventDefault();this.classList.add('drag-over')"
-                 ondragleave="this.classList.remove('drag-over')"
-                 ondrop="event.preventDefault();this.classList.remove('drag-over');onMoveStage(event.dataTransfer.getData('text/plain'),'${escJs(c.id)}')">
-              <div class="col-hdr">
+                 ondragover="onColDragOver(event,this)"
+                 ondragleave="onColDragLeave(this)"
+                 ondrop="onColDrop(event,'${escJs(c.id)}',this)">
+              <div class="col-hdr" draggable="true" ondragstart="onColDragStart(event,'${escJs(c.id)}')" ondragend="onColDragEnd()">
                 <div class="col-title-wrap">
+                  <span class="col-grip" title="Потяни, чтобы переставить колонку">⋮⋮</span>
                   <button class="icon-btn" style="width:20px;height:20px;font-size:11px;" onclick="toggleCollapseCol('${escJs(c.id)}')">${collapsed ? '▸' : '▾'}</button>
                   ${isRenaming
                     ? `<input id="rename-col-${esc(c.id)}" class="col-rename-input" value="${esc(c.title)}" onblur="commitRenameCol('${escJs(c.id)}')" onkeydown="if(event.key==='Enter')commitRenameCol('${escJs(c.id)}')" />`
                     : `<span class="col-title" title="Нажми, чтобы переименовать" onclick="startRenameCol('${escJs(c.id)}')">${esc(c.title)}</span>`}
+                  ${muted ? `<span title="Напоминания в этой колонке отключены" style="font-size:12px;">🔕</span>` : ''}
                   <span class="col-cnt">${items.length}</span>
                 </div>
                 <div class="col-menu-wrap">
@@ -2945,6 +3011,7 @@
                     <button onclick="startRenameCol('${escJs(c.id)}')">✏️ Переименовать</button>
                     ${idx > 0 ? `<button onclick="onMoveColumn('${escJs(c.id)}',-1)">◀ Передвинуть влево</button>` : ''}
                     ${idx < cols.length - 1 ? `<button onclick="onMoveColumn('${escJs(c.id)}',1)">▶ Передвинуть вправо</button>` : ''}
+                    <button onclick="onToggleMuteColumn('${escJs(c.id)}')">${muted ? '🔔 Включить напоминания' : '🔕 Отключать напоминания'}</button>
                     <button onclick="onToggleDoneColumn('${escJs(c.id)}')">${c.is_done ? '○ Снять статус «Готово»' : '✅ Сделать колонкой «Готово»'}</button>
                     <button class="danger" onclick="onDeleteColumn('${escJs(c.id)}')">🗑 Удалить раздел</button>
                   </div>
