@@ -428,19 +428,23 @@
 
       /* Mobile Kanban: Column Jump Pills + Snap Horizontal Swipe */
       .mob-col-tabs {
-        display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px;
-        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+        display: flex; gap: 5px; overflow-x: auto; padding: 2px 0 8px; margin-bottom: 6px;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none; scroll-padding-inline: 12px;
       }
       .mob-col-tabs::-webkit-scrollbar { display: none; }
+      .mob-col-tabs .chip-btn {
+        flex: 1 0 auto; justify-content: center; white-space: nowrap;
+        padding: 6px 8px; font-size: 12px; min-height: 34px;
+      }
       .kanban-wrap {
         scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
-        gap: 12px; padding: 2px 2px 18px;
+        gap: 10px; padding: 2px 0 18px;
       }
       .col {
-        flex: 0 0 86vw; width: 86vw; scroll-snap-align: center;
+        flex: 0 0 calc(100vw - 24px); width: calc(100vw - 24px); scroll-snap-align: center;
         background: var(--sidebar); border: 1px solid var(--border); padding: 10px;
       }
-      .add-col-wrap { flex: 0 0 78vw; width: 78vw; scroll-snap-align: center; }
+      .add-col-wrap { flex: 0 0 calc(100vw - 24px); width: calc(100vw - 24px); scroll-snap-align: center; }
 
       /* Bottom-Sheet Modals */
       .modal-bg { align-items: flex-end; padding: 0; }
@@ -628,8 +632,8 @@
     }
     #tm-user-pill button:hover { color: var(--overdue); }
     @media (max-width: 860px) {
-      #tm-user-pill { bottom: auto; top: 8px; left: auto; right: 128px; padding: 3px 8px; font-size: 11px; z-index: 45; }
-      #tm-user-pill #tm-u-email { display: none; }
+      #tm-user-pill { display: none !important; }
+      .sidebar.open ~ #tm-user-pill.show, body.drawer-open #tm-user-pill.show { display: inline-flex !important; }
     }
   </style>
 </head>
@@ -1248,6 +1252,7 @@
       const next = open !== undefined ? Boolean(open) : !sb.classList.contains('open');
       sb.classList.toggle('open', next);
       bd.classList.toggle('open', next);
+      document.body.classList.toggle('drawer-open', next);
     }
     function toggleMobSearch() {
       const inp = document.getElementById('search-input');
@@ -1264,10 +1269,19 @@
       if (STATE.view === 'kb') toggleKbPanel();
       else openQuickAdd();
     }
+    function setMobColTabActive_(colId) {
+      document.querySelectorAll('.mob-col-tabs .chip-btn').forEach(b => {
+        const isAct = b.dataset.colTab === colId;
+        b.classList.toggle('active', isAct);
+        if (isAct) {
+          try { b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+        }
+      });
+    }
     function scrollToKanbanCol(colId) {
       const el = document.querySelector('.col[data-col-id="' + CSS.escape(colId) + '"]');
       if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      document.querySelectorAll('.mob-col-tabs .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.colTab === colId));
+      setMobColTabActive_(colId);
     }
     let _kbScrollTimer = null;
     function onKanbanMobScroll(wrap) {
@@ -1282,9 +1296,7 @@
           const dist = Math.abs(colCenter - centerX);
           if (dist < bestDist) { bestDist = dist; bestId = col.dataset.colId; }
         });
-        if (bestId) {
-          document.querySelectorAll('.mob-col-tabs .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.colTab === bestId));
-        }
+        if (bestId) setMobColTabActive_(bestId);
       }, 60);
     }
 
