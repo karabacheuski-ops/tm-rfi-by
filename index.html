@@ -788,11 +788,11 @@
 
   <!-- Mobile Bottom Navigation + Floating Action Button -->
   <nav class="bottom-nav" aria-label="Навигация">
-    <button class="bnav-btn active" data-bnav="board" onclick="setView('board')"><span class="bi">🗂</span><span>Все</span></button>
-    <button class="bnav-btn" data-bnav="today" onclick="setView('today')"><span class="bi">📅</span><span>Сегодня</span></button>
-    <button class="bnav-btn" data-bnav="inbox" onclick="setView('inbox')"><span class="bi">📥</span><span>Входящие</span></button>
-    <button class="bnav-btn" data-bnav="kb" onclick="setView('kb')"><span class="bi">🧠</span><span>Знания</span></button>
+    <button class="bnav-btn active" data-bnav="today" onclick="setView('today')"><span class="bi">📅</span><span>День</span></button>
     <button class="bnav-btn" data-bnav="projects" onclick="toggleDrawer(true)"><span class="bi">📁</span><span>Проекты</span></button>
+    <a class="bnav-btn" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener" style="text-decoration:none;"><span class="bi">📆</span><span>Календарь</span></a>
+    <button class="bnav-btn" data-bnav="kb" onclick="setView('kb')"><span class="bi">🧠</span><span>Знания</span></button>
+    <button class="bnav-btn" onclick="copyBookingLink()"><span class="bi">🤝</span><span>Запись</span></button>
   </nav>
   <button class="mob-fab" onclick="onMobFab()" aria-label="Добавить">+</button>
 
@@ -1219,7 +1219,7 @@
       tzOffset: '+03:00',
       sheetUrl: '', kbFolderUrl: '', notebookLmDocUrl: '',
       notebookLmAppUrl: 'https://notebook.google.com', lastKbSyncAt: '',
-      view: 'board', layout: 'board', projectSlug: '', kbTopic: '',
+      view: (window.innerWidth <= 860 ? 'today' : 'board'), layout: 'board', projectSlug: '', kbTopic: '',
       openComposerCol: null, renamingCol: null, addingCol: false,
       collapsedCols: {}, expandedCards: {}, openMenuCol: null, undoFn: null,
       kbLinkEditorOpen: false, quick15Only: false, staleOnly: false, editingSubKey: '',
@@ -2078,6 +2078,14 @@
            <button class="btn btn-sm" onclick="copyLink('${escJs(t.doc_url)}')">📋</button>`
         : `<button class="btn btn-sm" style="width:100%" onclick="tmCreateDoc()">📄 Создать Google Doc (заметки)</button>`;
       requestAnimationFrame(() => autoGrowAll(document.getElementById('task-modal-bg')));
+    }
+    function copyBookingLink() {
+      const url = 'https://meet.rfi.by';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => toast('🤝 Ссылка для записи скопирована: ' + url)).catch(() => prompt('Ссылка для записи на встречу:', url));
+      } else {
+        prompt('Ссылка для записи на встречу:', url);
+      }
     }
     function copyLink(url) {
       navigator.clipboard.writeText(url).then(() => toast('📋 Ссылка скопирована!')).catch(() => prompt('Скопируй ссылку:', url));
@@ -3527,6 +3535,12 @@
     });
 
     restoreLocalCache();
+    if (STATE.view === 'today') {
+      if (!STATE.selectedDate) STATE.selectedDate = STATE.todayStr;
+      document.querySelectorAll('.sidebar .nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'today'));
+      document.querySelectorAll('.bottom-nav .bnav-btn[data-bnav]').forEach(b => b.classList.toggle('active', b.dataset.bnav === 'today'));
+      fetchDaySchedule(STATE.selectedDate);
+    }
     loadDashboard(false);
   </script>
 
