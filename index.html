@@ -1366,6 +1366,21 @@
         { id:'done', title:'✅ Завершено', is_done:true }
       ];
     }
+    function getColumnsForTask(task) {
+      if (task && task.project) {
+        const p = STATE.projectsFull.find(x => String(x.name || '').toLowerCase() === String(task.project || '').toLowerCase());
+        if (p && Array.isArray(p.columns) && p.columns.length) return p.columns;
+      }
+      return getActiveColumns();
+    }
+    function resolveTaskColId(t, cols, colIds) {
+      if (colIds.has(t.stage)) return t.stage;
+      if (t.status === 'done') {
+        const dc = cols.find(c => c.is_done);
+        if (dc) return dc.id;
+      }
+      return cols[0].id;
+    }
     function getProjectDescendantNames(slug) {
       if (!slug) return null;
       const names = new Set(), q = [slug];
@@ -1765,9 +1780,10 @@
         return;
       }
       const wasDone = t.status === 'done';
-      const doneCol = getActiveColumns().find(c => c.is_done);
+      const cols = getColumnsForTask(t);
+      const doneCol = cols.find(c => c.is_done);
       t.status = wasDone ? 'open' : 'done';
-      t.stage = wasDone ? getActiveColumns()[0].id : (doneCol ? doneCol.id : 'done');
+      t.stage = wasDone ? cols[0].id : (doneCol ? doneCol.id : 'done');
       saveLocalCache(); renderProjectTree(); render();
       toast(wasDone ? 'Задача возвращена' : '1 задача выполнена', () => onToggleTask(id));
       google.script.run.withSuccessHandler(res => {
@@ -1776,10 +1792,12 @@
       }).apiToggleTask(ACCESS_KEY, id);
     }
     function onMoveStage(id, colId) {
-      const col = getActiveColumns().find(c => c.id === colId);
-      const isDoneCol = col ? Boolean(col.is_done) : (colId === 'done');
       const t = STATE.tasks.find(x => x.id === id);
-      if (!t || t.stage === colId) return;
+      if (!t) return;
+      const cols = getColumnsForTask(t);
+      const col = cols.find(c => c.id === colId) || getActiveColumns().find(c => c.id === colId);
+      const isDoneCol = col ? Boolean(col.is_done) : (colId === 'done');
+      if (t.stage === colId && t.status === (isDoneCol ? 'done' : 'open')) return;
       t.stage = colId; t.status = isDoneCol ? 'done' : 'open';
       saveLocalCache(); renderProjectTree(); render();
       google.script.run.withSuccessHandler(res => {
@@ -1809,13 +1827,16 @@
       if (!t) return;
       const projOpts = STATE.projectsFull.map(p => `<option value="${esc(p.name)}">${esc(getProjectPath(p.slug).map(x => x.name).join(' / '))}</option>`).join('');
       document.getElementById('tm-project').innerHTML = projOpts || '<option value="Inbox">Inbox</option>';
-      document.getElementById('tm-stage').innerHTML = getActiveColumns().map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('');
       fillTaskModal(t);
       document.getElementById('task-modal-bg').classList.add('open');
       try { checkSlotConflict('tm'); } catch (e) { console.warn('checkSlotConflict:', e); }
     }
     function fillTaskModal(t) {
       const isDone = t.status === 'done';
+      const taskCols = getColumnsForTask(t);
+      const taskColIds = new Set(taskCols.map(c => c.id));
+      const curStage = resolveTaskColId(t, taskCols, taskColIds);
+      document.getElementById('tm-stage').innerHTML = taskCols.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('');
       document.getElementById('tm-id').value = t.id;
       document.getElementById('tm-id-badge').textContent = t.id;
       document.getElementById('tm-crumb').textContent = '📁 ' + (t.project || 'Inbox');
@@ -1825,11 +1846,10 @@
       document.getElementById('tm-title').value = t.title || '';
       document.getElementById('tm-notes').value = t.notes || '';
       document.getElementById('tm-project').value = t.project || 'Inbox';
-      document.getElementById('tm-stage').value = t.stage || getActiveColumns()[0].id;
+      document.getElementById('tm-stage').value = curStage;
       const pillsEl = document.getElementById('tm-stage-pills');
       if (pillsEl) {
-        const curStage = t.stage || getActiveColumns()[0].id;
-        pillsEl.innerHTML = getActiveColumns().map(c =>
+        pillsEl.innerHTML = taskCols.map(c =>
           `<button class="chip-btn ${c.id === curStage ? 'active' : ''}" onclick="onMoveStage('${t.id}','${escJs(c.id)}')">${esc(c.title)}</button>`
         ).join('');
       }
@@ -2113,11 +2133,18 @@
       const remLocal = document.getElementById('tm-remind').value;
       const recSel = document.getElementById('tm-rec').value;
       const recVal = recSel === 'custom' ? ('every:' + Math.max(1, parseInt(document.getElementById('tm-rec-days').value, 10) || 1)) : recSel;
+      const stageVal = document.getElementById('tm-stage').value;
+      const projVal = document.getElementById('tm-project').value;
+      const targetCols = getColumnsForTask({ project: projVal });
+      const stageCol = targetCols.find(c => c.id === stageVal);
+      const isDoneStage = stageCol ? Boolean(stageCol.is_done) : (stageVal === 'done');
       const patch = {
         title: document.getElementById('tm-title').value.trim(),
         notes: document.getElementById('tm-notes').value,
-        project: document.getElementById('tm-project').value,
-        stage: document.getElementById('tm-stage').value,
+        project: projVal,
+        stage: stageVal,
+        status: isDoneStage ? 'done' : 'open',
+        is_done_column: isDoneStage,
         start_iso: startLocal ? (startLocal + ':00' + STATE.tzOffset) : '',
         due_iso: dueLocal ? (dueLocal + ':00' + STATE.tzOffset) : '',
         priority: document.getElementById('tm-priority').value,
@@ -2778,12 +2805,12 @@
           </div></div>` : `<div class="add-col-wrap"><button class="add-col-trigger" onclick="startAddCol()">＋ Добавить раздел</button></div>`;
 
         const mobColTabsHtml = '<div class="mob-col-tabs">' + cols.map((c, idx) => {
-          const cnt = list.filter(t => (colIds.has(t.stage) ? t.stage : firstId) === c.id).length;
+          const cnt = list.filter(t => resolveTaskColId(t, cols, colIds) === c.id).length;
           return `<button class="chip-btn ${idx === 0 ? 'active' : ''}" data-col-tab="${esc(c.id)}" onclick="scrollToKanbanCol('${escJs(c.id)}')">${esc(c.title)} (${cnt})</button>`;
         }).join('') + '</div>';
 
         container.innerHTML = mobColTabsHtml + '<div class="kanban-wrap">' + cols.map((c, idx) => {
-          const items = list.filter(t => (colIds.has(t.stage) ? t.stage : firstId) === c.id);
+          const items = list.filter(t => resolveTaskColId(t, cols, colIds) === c.id);
           const collapsed = Boolean(STATE.collapsedCols[c.id]);
           const isRenaming = STATE.renamingCol === c.id;
           return `
@@ -2820,7 +2847,7 @@
 
       if (STATE.view === 'board' && STATE.layout === 'list') {
         container.innerHTML = '<div class="list-wrap">' + cols.map(c => {
-          const items = list.filter(t => (colIds.has(t.stage) ? t.stage : firstId) === c.id);
+          const items = list.filter(t => resolveTaskColId(t, cols, colIds) === c.id);
           return `<div>
             <div class="list-sec-hdr">
               <span class="col-title" onclick="startRenameCol('${escJs(c.id)}')">${esc(c.title)} <span class="col-cnt">${items.length}</span></span>
@@ -2912,8 +2939,13 @@
         .apiArchiveTask(ACCESS_KEY, id);
     }
     function archiveAllDone(projectName) {
+      const descNames = (projectName && STATE.projectSlug) ? getProjectDescendantNames(STATE.projectSlug) : null;
       const pLower = String(projectName || '').trim().toLowerCase();
-      const targets = STATE.tasks.filter(t => t.status === 'done' && (!pLower || String(t.project || '').trim().toLowerCase() === pLower));
+      const targets = STATE.tasks.filter(t => {
+        if (t.status !== 'done') return false;
+        if (descNames) return descNames.has(t.project);
+        return !pLower || String(t.project || '').trim().toLowerCase() === pLower;
+      });
       if (!targets.length) return toast('Нет выполненных задач для архивации');
       if (!confirm('Перенести ' + targets.length + ' выполненных задач в отдельный лист «Archive»? (Их всегда можно вернуть)')) return;
       const targetIds = new Set(targets.map(t => t.id));
@@ -2925,6 +2957,7 @@
       }
       saveLocalCache(); renderProjectTree(); render();
       toast('📦 Отправлено в архив: ' + targets.length);
+      const projArg = descNames ? Array.from(descNames) : (projectName || '');
       google.script.run
         .withSuccessHandler(res => {
           if (res && res.archiveCount !== undefined) STATE.archiveCount = res.archiveCount;
@@ -2935,7 +2968,7 @@
           toast('Ошибка архивации: ' + e.message);
           loadDashboard(false);
         })
-        .apiArchiveAllCompleted(ACCESS_KEY, projectName || '');
+        .apiArchiveAllCompleted(ACCESS_KEY, projArg);
     }
     function restoreFromArchive(taskId) {
       const target = STATE.archiveTasks.find(t => t.id === taskId);
