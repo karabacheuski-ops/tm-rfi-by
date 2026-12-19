@@ -819,10 +819,17 @@
           <div><span class="attr-lbl">Проект / подпроект</span><select id="tm-project" style="width:100%" onchange="tmSaveMeta()"></select></div>
           <div><span class="attr-lbl">Раздел (колонка)</span><select id="tm-stage" style="width:100%" onchange="tmSaveMeta()"></select></div>
           <div>
-            <span class="attr-lbl">📆 Начало периода (необяз.)</span>
-            <input id="tm-start" type="datetime-local" style="width:100%;margin-bottom:6px;" onchange="tmSaveMeta(false)" />
-            <span class="attr-lbl">Конец / Дедлайн</span>
-            <div class="attr-quick">
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <div>
+                <span class="attr-lbl" style="margin-bottom:2px;">📆 Начало</span>
+                <input id="tm-start" type="datetime-local" style="width:100%" onchange="tmOnStartChange()" />
+              </div>
+              <div>
+                <span class="attr-lbl" style="margin-bottom:2px;">🏁 Конец</span>
+                <input id="tm-due" type="datetime-local" style="width:100%" onchange="tmOnDueChange()" />
+              </div>
+            </div>
+            <div class="attr-quick" style="margin-top:6px;">
               <button class="btn btn-sm" onclick="tmQuickDate('today18')">Сегодня</button>
               <button class="btn btn-sm" onclick="tmQuickDate('tomorrow')">Завтра</button>
               <button class="btn btn-sm" onclick="tmQuickDate('nextmon')">След. пн</button>
@@ -831,7 +838,6 @@
               <button class="btn btn-sm" onclick="tmQuickPeriod(14)" title="Поставить период на 2 недели">2 нед.</button>
               <button class="btn btn-sm" onclick="tmQuickDate('clear')">Снять</button>
             </div>
-            <input id="tm-due" type="datetime-local" style="width:100%" onchange="tmSaveMeta(false);checkSlotConflict('tm')" />
             <div id="tm-conflict" class="conflict-banner"></div>
           </div>
           <div>
@@ -923,10 +929,10 @@
         <select id="qa-priority"><option value="P1">🔴 P1</option><option value="P2">🟠 P2</option><option value="P3" selected>🔵 P3</option><option value="P4">⚪ P4</option></select>
       </div>
       <div class="row">
-        <div><span class="attr-lbl">📆 Начало (если период)</span><input id="qa-start" type="datetime-local" style="width:100%" /></div>
-        <div><span class="attr-lbl">Конец / Срок</span><input id="qa-due" type="datetime-local" style="width:100%" onchange="checkSlotConflict('qa')" /></div>
+        <div><span class="attr-lbl">📆 Начало</span><input id="qa-start" type="datetime-local" style="width:100%" onchange="qaOnStartChange()" /></div>
+        <div><span class="attr-lbl">🏁 Конец</span><input id="qa-due" type="datetime-local" style="width:100%" onchange="qaOnDueChange()" /></div>
       </div>
-      <div><span class="attr-lbl">🔔 Напоминание (или авто -15м)</span><input id="qa-remind" type="datetime-local" style="width:100%" /></div>
+      <div><span class="attr-lbl">🔔 Напоминание (по умолч. = дата начала)</span><input id="qa-remind" type="datetime-local" style="width:100%" /></div>
       <div id="qa-conflict" class="conflict-banner"></div>
       <div class="row">
         <select id="qa-tp"><option value="">⏱ Горизонт</option><option value="now">🔥 Горит</option><option value="week">🗓 Неделя</option><option value="month">📆 Месяц</option><option value="later">🧊 Потом</option></select>
@@ -1293,7 +1299,7 @@
       return { text: text };
     }
     function fmtDueChip(iso, isDone, startIso) {
-      if (startIso) {
+      if (startIso && (!iso || String(startIso).slice(0, 10) !== String(iso).slice(0, 10))) {
         const sDay = String(startIso).slice(0, 10);
         const dDay = iso ? String(iso).slice(0, 10) : '';
         const sd = new Date(startIso);
@@ -1828,9 +1834,10 @@
         ).join('');
       }
       const stEl = document.getElementById('tm-start');
-      if (stEl) stEl.value = t.start_iso ? t.start_iso.slice(0, 16) : '';
+      const startDisp = t.start_iso ? t.start_iso.slice(0, 16) : (t.due_iso ? t.due_iso.slice(0, 16) : '');
+      if (stEl) stEl.value = startDisp;
       document.getElementById('tm-due').value = t.due_iso ? t.due_iso.slice(0, 16) : '';
-      document.getElementById('tm-remind').value = t.remind_at_iso ? t.remind_at_iso.slice(0, 16) : '';
+      document.getElementById('tm-remind').value = t.remind_at_iso ? t.remind_at_iso.slice(0, 16) : startDisp;
       const remSt = document.getElementById('tm-rem-status');
       if (!t.remind_at_iso) remSt.textContent = 'выкл';
       else if (String(t.reminded).toLowerCase() === 'true') remSt.textContent = '✅ отправлено';
@@ -2005,6 +2012,50 @@
       document.getElementById('tm-rec-days').style.display = v === 'custom' ? '' : 'none';
       tmSaveMeta();
     }
+    function tmOnStartChange() {
+      const startVal = (document.getElementById('tm-start') || {}).value || '';
+      const dueEl = document.getElementById('tm-due');
+      const remEl = document.getElementById('tm-remind');
+      if (startVal) {
+        if (dueEl && (!dueEl.value || dueEl.value < startVal)) dueEl.value = startVal;
+        if (remEl) remEl.value = startVal;
+      } else {
+        if (remEl && dueEl && !dueEl.value) remEl.value = '';
+      }
+      tmSaveMeta(true);
+      checkSlotConflict('tm');
+    }
+    function tmOnDueChange() {
+      const dueVal = (document.getElementById('tm-due') || {}).value || '';
+      const startEl = document.getElementById('tm-start');
+      const remEl = document.getElementById('tm-remind');
+      if (dueVal) {
+        if (startEl && !startEl.value) startEl.value = dueVal;
+        if (remEl && !remEl.value) remEl.value = (startEl && startEl.value) ? startEl.value : dueVal;
+      }
+      tmSaveMeta(Boolean(remEl && remEl.value));
+      checkSlotConflict('tm');
+    }
+    function qaOnStartChange() {
+      const startVal = (document.getElementById('qa-start') || {}).value || '';
+      const dueEl = document.getElementById('qa-due');
+      const remEl = document.getElementById('qa-remind');
+      if (startVal) {
+        if (dueEl && (!dueEl.value || dueEl.value < startVal)) dueEl.value = startVal;
+        if (remEl) remEl.value = startVal;
+      }
+      checkSlotConflict('qa');
+    }
+    function qaOnDueChange() {
+      const dueVal = (document.getElementById('qa-due') || {}).value || '';
+      const startEl = document.getElementById('qa-start');
+      const remEl = document.getElementById('qa-remind');
+      if (dueVal) {
+        if (startEl && !startEl.value) startEl.value = dueVal;
+        if (remEl && !remEl.value) remEl.value = (startEl && startEl.value) ? startEl.value : dueVal;
+      }
+      checkSlotConflict('qa');
+    }
     function tmQuickDate(mode) {
       const now = new Date();
       let val = '';
@@ -2016,23 +2067,27 @@
         d.setDate(d.getDate() + add);
         val = toLocalIso(d).slice(0, 10) + 'T10:00';
       }
+      const stEl = document.getElementById('tm-start');
+      const remEl = document.getElementById('tm-remind');
+      if (stEl) stEl.value = val;
       document.getElementById('tm-due').value = val;
-      if (mode === 'clear') {
-        const stEl = document.getElementById('tm-start');
-        if (stEl) stEl.value = '';
-      }
-      tmSaveMeta();
+      if (remEl) remEl.value = val;
+      tmSaveMeta(true);
+      checkSlotConflict('tm');
     }
     function tmQuickPeriod(days) {
       const startEl = document.getElementById('tm-start');
       const dueEl = document.getElementById('tm-due');
+      const remEl = document.getElementById('tm-remind');
       const baseDate = (startEl && startEl.value)
         ? new Date(startEl.value + ':00' + STATE.tzOffset)
         : new Date(STATE.todayStr + 'T09:00:00' + STATE.tzOffset);
       const endDate = new Date(baseDate.getTime() + Math.max(1, days - 1) * 86400000);
-      if (startEl && !startEl.value) startEl.value = toLocalIso(baseDate).slice(0, 10) + 'T09:00';
+      const startVal = (startEl && startEl.value) ? startEl.value : (toLocalIso(baseDate).slice(0, 10) + 'T09:00');
+      if (startEl) startEl.value = startVal;
       if (dueEl) dueEl.value = toLocalIso(endDate).slice(0, 10) + 'T18:00';
-      tmSaveMeta(false);
+      if (remEl && !remEl.value) remEl.value = startVal;
+      tmSaveMeta(true);
       toast('📆 Период установлен: ' + days + ' дн.');
     }
     function tmQuickRemind(minutesBefore) {
@@ -2041,9 +2096,11 @@
         tmSaveMeta(true);
         return;
       }
+      const startVal = (document.getElementById('tm-start') || {}).value || '';
       const dueVal = document.getElementById('tm-due').value;
-      const base = dueVal ? new Date(dueVal + ':00' + STATE.tzOffset) : new Date(Date.now() + 3600000);
-      if (isNaN(base.getTime())) return toast('Сначала выбери срок задачи');
+      const baseStr = startVal || dueVal;
+      const base = baseStr ? new Date(baseStr + ':00' + STATE.tzOffset) : new Date(Date.now() + 3600000);
+      if (isNaN(base.getTime())) return toast('Сначала выбери дату задачи');
       const target = new Date(base.getTime() - minutesBefore * 60000);
       document.getElementById('tm-remind').value = toLocalIso(target).slice(0, 16);
       tmSaveMeta(true);
