@@ -433,8 +433,13 @@
       }
       .mob-col-tabs::-webkit-scrollbar { display: none; }
       .mob-col-tabs .chip-btn {
-        flex: 1 0 auto; justify-content: center; white-space: nowrap;
-        padding: 6px 8px; font-size: 12px; min-height: 34px;
+        flex: 0 0 auto; justify-content: center; white-space: nowrap;
+        padding: 6px 8px; font-size: 11.5px; min-height: 34px;
+      }
+      .mob-col-tabs.fit-all { overflow-x: visible; }
+      .mob-col-tabs.fit-all .chip-btn {
+        flex: 1 1 0; min-width: 0; padding: 6px 4px; font-size: 11px;
+        overflow: hidden; text-overflow: ellipsis;
       }
       .kanban-wrap {
         scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
@@ -2865,7 +2870,7 @@
             </div>
           </div></div>` : `<div class="add-col-wrap"><button class="add-col-trigger" onclick="startAddCol()">＋ Добавить раздел</button></div>`;
 
-        const mobColTabsHtml = '<div class="mob-col-tabs">' + cols.map((c, idx) => {
+        const mobColTabsHtml = '<div class="mob-col-tabs' + (cols.length <= 4 ? ' fit-all' : '') + '">' + cols.map((c, idx) => {
           const cnt = list.filter(t => resolveTaskColId(t, cols, colIds) === c.id).length;
           return `<button class="chip-btn ${idx === 0 ? 'active' : ''}" data-col-tab="${esc(c.id)}" onclick="scrollToKanbanCol('${escJs(c.id)}')">${esc(c.title)} (${cnt})</button>`;
         }).join('') + '</div>';
