@@ -1685,6 +1685,12 @@
       if (col.mute_reminders === false) return false;
       return /(жду|ожидан|пауза|отлож|бэклог|wait|hold)/i.test(String(col.title || ''));
     }
+    function isTaskInMutedCol(t) {
+      if (!t) return false;
+      const cols = getColumnsForTask(t);
+      const col = cols.find(c => c.id === t.stage);
+      return col ? isMutedCol(col) : false;
+    }
     function onToggleDoneColumn(colId) {
       STATE.openMenuCol = null;
       const cols = getActiveColumns().map(c => Object.assign({}, c));
@@ -1912,6 +1918,18 @@
         return;
       }
       const wasDone = t.status === 'done';
+      if (!wasDone && t.recurrence && t.recurrence !== 'none') {
+        toast('🔁 Цикл выполнен — переношу на следующую дату в этой же колонке...');
+        google.script.run.withSuccessHandler(res => {
+          if (res && res.updated) {
+            updateLocalTask(res.updated);
+            toast('🔁 Готово! Следующий цикл: ' + (res.updated.due_iso ? fmtDue(res.updated.due_iso).text : 'обновлено'));
+          } else if (res && res.reloaded) {
+            loadDashboard();
+          }
+        }).apiToggleTask(ACCESS_KEY, id);
+        return;
+      }
       const cols = getColumnsForTask(t);
       const doneCol = cols.find(c => c.is_done);
       t.status = wasDone ? 'open' : 'done';
@@ -2878,10 +2896,10 @@
       const weekLimit = toLocalIso(new Date(Date.now() + 7 * 86400000)).slice(0, 10);
 
       document.getElementById('cnt-all').textContent = open.length || '';
-      document.getElementById('cnt-today').textContent = open.filter(t => String(t.is_habit).toLowerCase() !== 'true' && !t.waiting_for && t.due_iso && t.due_iso.slice(0,10) <= STATE.todayStr).length || '';
-      document.getElementById('cnt-inbox').textContent = open.filter(t => !t.due_iso && !t.waiting_for && String(t.is_habit).toLowerCase() !== 'true').length || '';
-      document.getElementById('cnt-week').textContent = open.filter(t => t.due_iso && t.due_iso.slice(0,10) <= weekLimit).length || '';
-      const cw = document.getElementById('cnt-waiting'); if (cw) cw.textContent = open.filter(t => !!t.waiting_for).length || '';
+      document.getElementById('cnt-today').textContent = open.filter(t => String(t.is_habit).toLowerCase() !== 'true' && !t.waiting_for && !isTaskInMutedCol(t) && t.due_iso && t.due_iso.slice(0,10) <= STATE.todayStr).length || '';
+      document.getElementById('cnt-inbox').textContent = open.filter(t => !t.due_iso && !t.waiting_for && !isTaskInMutedCol(t) && String(t.is_habit).toLowerCase() !== 'true').length || '';
+      document.getElementById('cnt-week').textContent = open.filter(t => !isTaskInMutedCol(t) && t.due_iso && t.due_iso.slice(0,10) <= weekLimit).length || '';
+      const cw = document.getElementById('cnt-waiting'); if (cw) cw.textContent = open.filter(t => !!t.waiting_for || isTaskInMutedCol(t)).length || '';
       const ch = document.getElementById('cnt-habits'); if (ch) ch.textContent = open.filter(t => String(t.is_habit).toLowerCase() === 'true').length || '';
       document.getElementById('cnt-done').textContent = all.filter(t => t.status === 'done').length || '';
       const ca = document.getElementById('cnt-archive'); if (ca) ca.textContent = STATE.archiveCount || '';
@@ -2902,7 +2920,7 @@
       // Render Smart Banner (Capacity + Anti-Avalanche Overdue + Stale Sweep)
       const sb = document.getElementById('smart-banner');
       if (sb) {
-        const overdueCnt = open.filter(t => String(t.is_habit).toLowerCase() !== 'true' && t.due_iso && t.due_iso.slice(0,10) < STATE.todayStr).length;
+        const overdueCnt = open.filter(t => String(t.is_habit).toLowerCase() !== 'true' && !t.waiting_for && !isTaskInMutedCol(t) && t.due_iso && t.due_iso.slice(0,10) < STATE.todayStr).length;
         const staleCnt = (STATE.staleIds || []).length;
         const cap = STATE.todayCapacity;
         if (!isKb && (STATE.view === 'today' || STATE.view === 'board') && (overdueCnt > 0 || (STATE.view === 'today' && cap) || staleCnt > 0)) {
@@ -3046,9 +3064,9 @@
         renderArchiveView(q);
         return;
       }
-      else if (STATE.view === 'inbox') list = list.filter(t => t.status !== 'done' && !t.due_iso && !t.waiting_for && String(t.is_habit).toLowerCase() !== 'true');
-      else if (STATE.view === 'upcoming') list = list.filter(t => t.status !== 'done' && t.due_iso && t.due_iso.slice(0,10) <= weekLimit);
-      else if (STATE.view === 'waiting') list = list.filter(t => t.status !== 'done' && !!t.waiting_for);
+      else if (STATE.view === 'inbox') list = list.filter(t => t.status !== 'done' && !t.due_iso && !t.waiting_for && !isTaskInMutedCol(t) && String(t.is_habit).toLowerCase() !== 'true');
+      else if (STATE.view === 'upcoming') list = list.filter(t => t.status !== 'done' && !isTaskInMutedCol(t) && t.due_iso && t.due_iso.slice(0,10) <= weekLimit);
+      else if (STATE.view === 'waiting') list = list.filter(t => t.status !== 'done' && (!!t.waiting_for || isTaskInMutedCol(t)));
       else if (STATE.view === 'habits') list = list.filter(t => t.status !== 'done' && String(t.is_habit).toLowerCase() === 'true');
       else if (STATE.view === 'done') list = list.filter(t => t.status === 'done').reverse();
 
@@ -3351,7 +3369,7 @@
         const isoDay = toLocalIso(d).slice(0, 10);
         const wd = d.toLocaleDateString('ru-RU', { weekday: 'short' });
         const cnt = STATE.tasks.filter(t => {
-          if (t.status === 'done') return false;
+          if (t.status === 'done' || t.waiting_for || isTaskInMutedCol(t)) return false;
           const sDay = t.start_iso ? t.start_iso.slice(0, 10) : '';
           const dDay = t.due_iso ? t.due_iso.slice(0, 10) : '';
           if (sDay && dDay && sDay <= isoDay && dDay >= isoDay) return true;
@@ -3374,7 +3392,7 @@
         </div>`;
 
       const dayTasks = filteredTasks.filter(t => {
-        if (t.status === 'done' || String(t.is_habit).toLowerCase() === 'true' || t.waiting_for) return false;
+        if (t.status === 'done' || String(t.is_habit).toLowerCase() === 'true' || t.waiting_for || isTaskInMutedCol(t)) return false;
         const sDay = t.start_iso ? t.start_iso.slice(0, 10) : '';
         const dDay = t.due_iso ? t.due_iso.slice(0, 10) : '';
         if (sDay && dDay && sDay <= targetDay && dDay >= targetDay) return true;
@@ -3384,7 +3402,7 @@
       }).sort((a,b) => (a.due_iso || a.start_iso || '').localeCompare(b.due_iso || b.start_iso || ''));
       const daySubtasks = [];
       STATE.tasks.forEach(t => {
-        if (t.status === 'done') return;
+        if (t.status === 'done' || isTaskInMutedCol(t)) return;
         (t.subtasks_list || []).forEach(s => {
           if (!s.done && s.due_iso && s.due_iso.slice(0,10) === targetDay) {
             daySubtasks.push({ parent: t, sub: s });
@@ -3392,7 +3410,7 @@
         });
       });
       const overdueTasks = isToday
-        ? filteredTasks.filter(t => t.status !== 'done' && String(t.is_habit).toLowerCase() !== 'true' && !t.waiting_for && t.due_iso && t.due_iso.slice(0,10) < STATE.todayStr)
+        ? filteredTasks.filter(t => t.status !== 'done' && String(t.is_habit).toLowerCase() !== 'true' && !t.waiting_for && !isTaskInMutedCol(t) && t.due_iso && t.due_iso.slice(0,10) < STATE.todayStr)
         : [];
 
       const sched = STATE.daySchedule && STATE.daySchedule.dateStr === targetDay ? STATE.daySchedule : null;
