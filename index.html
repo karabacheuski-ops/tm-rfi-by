@@ -224,7 +224,7 @@
     .card-body { flex: 1; min-width: 0; }
     .card-title { font-size: 14px; font-weight: 450; word-break: break-word; padding-right: 22px; }
     .card.done .card-title { text-decoration: line-through; color: var(--muted); }
-    .card-desc { font-size: 12px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-desc { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: pre-wrap; word-break: break-word; line-height: 1.38; }
     .card-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); align-items: center; }
     .m-item { display: inline-flex; align-items: center; gap: 3px; }
     .m-overdue { color: var(--overdue); }
@@ -274,7 +274,9 @@
       background: transparent; padding: 4px 6px; border-radius: 6px;
     }
     .tm-title:hover, .tm-title:focus { border-color: var(--border-strong); background: var(--card); }
-    .tm-notes { width: 100%; min-height: 70px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; resize: vertical; }
+    .tm-notes { width: 100%; min-height: 68px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; resize: none; overflow: hidden; line-height: 1.45; }
+    .auto-grow { resize: none; overflow: hidden; line-height: 1.45; word-break: break-word; }
+    .sub-note-preview { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: pre-wrap; word-break: break-word; line-height: 1.38; }
     .prog-bar { height: 4px; background: var(--elevated); border-radius: 99px; overflow: hidden; margin-top: 4px; }
     .prog-fill { height: 100%; background: var(--ok); transition: width 0.2s; }
     .attr-lbl { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; display: block; }
@@ -806,7 +808,7 @@
           <input type="hidden" id="tm-id" />
           <div class="tm-title-row">
             <button id="tm-check" class="check-circle" onclick="tmToggleComplete()"></button>
-            <input id="tm-title" class="tm-title" placeholder="Название задачи" onchange="tmSaveMeta()" />
+            <textarea id="tm-title" class="tm-title auto-grow" rows="1" placeholder="Название задачи" oninput="autoGrow(this)" onchange="tmSaveMeta()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.blur();}"></textarea>
           </div>
           <div>
             <span class="attr-lbl">Колонка (нажми, чтобы перенести)</span>
@@ -814,7 +816,7 @@
           </div>
           <div>
             <span class="attr-lbl">Описание</span>
-            <textarea id="tm-notes" class="tm-notes" placeholder="Добавьте заметки, ссылки или детали..." onchange="tmSaveMeta()"></textarea>
+            <textarea id="tm-notes" class="tm-notes auto-grow" rows="2" placeholder="Добавьте заметки, ссылки или детали..." oninput="autoGrow(this)" onchange="tmSaveMeta()"></textarea>
           </div>
           <div id="tm-att-zone" class="att-zone"
                ondragover="event.preventDefault();this.classList.add('drag-over')"
@@ -962,7 +964,7 @@
   <div id="qa-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('qa-modal-bg')">
     <div class="sm-modal">
       <input id="qa-title" class="ic-title" style="font-size:16px;" placeholder="Название задачи (можно: «завтра 11:00 p1 каждый день»)" onkeydown="if(event.key==='Enter')submitQuickAdd()" />
-      <textarea id="qa-notes" class="ic-desc" rows="2" placeholder="Описание (необязательно)"></textarea>
+      <textarea id="qa-notes" class="ic-desc auto-grow" rows="2" placeholder="Описание (необязательно)" oninput="autoGrow(this)"></textarea>
       <div class="row">
         <select id="qa-project"></select>
         <select id="qa-stage"></select>
@@ -985,7 +987,7 @@
       <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-2);cursor:pointer;">
         <input id="qa-habit" type="checkbox" style="width:15px;height:15px;min-height:15px;accent-color:var(--ok);" /> 🔥 Привычка (ежедневный сброс без просрочек + серия)
       </label>
-      <textarea id="qa-subs" rows="2" placeholder="Подзадачи (по одной на строку, необязательно)"></textarea>
+      <textarea id="qa-subs" class="auto-grow" rows="2" placeholder="Подзадачи (по одной на строку, необязательно)" oninput="autoGrow(this)"></textarea>
       <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-2);cursor:pointer;">
         <input id="qa-meet" type="checkbox" style="width:15px;height:15px;accent-color:var(--accent);" /> 📹 Автоматически создать ссылку Google Meet (karabacheuski@gmail.com)
       </label>
@@ -1345,6 +1347,14 @@
 
     function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
     function escJs(s) { return esc(s).replace(/'/g, "\\'"); }
+    function autoGrow(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight, 34) + 'px';
+    }
+    function autoGrowAll(root) {
+      (root || document).querySelectorAll('textarea.auto-grow').forEach(autoGrow);
+    }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function toLocalIso(d) {
       const p = n => String(n).padStart(2, '0');
@@ -1964,7 +1974,10 @@
         const subDueTime = (s.due_iso && s.due_iso.length >= 16) ? s.due_iso.slice(11, 16) : '';
         const editorHtml = isEdit ? `
           <div style="margin:6px 0 6px 22px;padding:9px;background:var(--card);border:1px solid var(--border-strong);border-radius:8px;display:flex;flex-direction:column;gap:7px;">
-            <input id="sub-ed-text-${esc(s.id)}" value="${esc(s.text)}" placeholder="Текст подзадачи" style="width:100%" />
+            <div>
+              <span class="attr-lbl">Название подзадачи</span>
+              <textarea id="sub-ed-text-${esc(s.id)}" class="auto-grow" rows="1" placeholder="Текст подзадачи" style="width:100%" oninput="autoGrow(this)">${esc(s.text)}</textarea>
+            </div>
             <div class="row">
               <div>
                 <span class="attr-lbl">📅 Дата подзадачи</span>
@@ -1975,16 +1988,18 @@
               </div>
               <div><span class="attr-lbl">🔔 Напоминание (TG)</span><input id="sub-ed-rem-${esc(s.id)}" type="datetime-local" value="${esc(s.remind_at_iso ? s.remind_at_iso.slice(0,16) : '')}" style="width:100%" /></div>
             </div>
-            <div class="row">
-              <div><span class="attr-lbl">Приоритет</span>
-                <select id="sub-ed-pri-${esc(s.id)}" style="width:100%">
-                  <option value="P1" ${s.priority==='P1'?'selected':''}>🔴 P1</option>
-                  <option value="P2" ${s.priority==='P2'?'selected':''}>🟠 P2</option>
-                  <option value="P3" ${(!s.priority||s.priority==='P3')?'selected':''}>🔵 P3</option>
-                  <option value="P4" ${s.priority==='P4'?'selected':''}>⚪ P4</option>
-                </select>
-              </div>
-              <div><span class="attr-lbl">Заметка</span><input id="sub-ed-notes-${esc(s.id)}" value="${esc(s.notes || '')}" placeholder="Детали..." style="width:100%" /></div>
+            <div>
+              <span class="attr-lbl">Приоритет</span>
+              <select id="sub-ed-pri-${esc(s.id)}" style="width:100%">
+                <option value="P1" ${s.priority==='P1'?'selected':''}>🔴 P1</option>
+                <option value="P2" ${s.priority==='P2'?'selected':''}>🟠 P2</option>
+                <option value="P3" ${(!s.priority||s.priority==='P3')?'selected':''}>🔵 P3</option>
+                <option value="P4" ${s.priority==='P4'?'selected':''}>⚪ P4</option>
+              </select>
+            </div>
+            <div>
+              <span class="attr-lbl">📝 Заметка подзадачи</span>
+              <textarea id="sub-ed-notes-${esc(s.id)}" class="auto-grow" rows="2" placeholder="Подробности, ссылки, что проверить..." style="width:100%" oninput="autoGrow(this)">${esc(s.notes || '')}</textarea>
             </div>
             <div style="border-top:1px solid var(--border);padding-top:6px;display:flex;flex-direction:column;gap:6px;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -2010,7 +2025,8 @@
             <div class="sub-row ${s.done ? 'done' : ''}">
               <input type="checkbox" ${s.done ? 'checked' : ''} onchange="onToggleSub('${t.id}','${escJs(s.id)}')" />
               <div style="flex:1;min-width:0;cursor:pointer;" onclick="toggleSubEditor('${escJs(t.id)}','${escJs(s.id)}')">
-                <span>${esc(s.text)}</span>
+                <span style="word-break:break-word;">${esc(s.text)}</span>
+                ${s.notes && !isEdit ? `<div class="sub-note-preview">${esc(s.notes)}</div>` : ''}
                 ${badges ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">${badges}</div>` : ''}
               </div>
               <button class="icon-btn" style="width:22px;height:22px;font-size:12px;" title="Срок, напоминание и приоритет подзадачи" onclick="toggleSubEditor('${escJs(t.id)}','${escJs(s.id)}')">📅</button>
@@ -2032,10 +2048,10 @@
                <input class="attr-inp" style="flex:1;font-size:11px;padding:4px 6px;color:var(--ok);" readonly value="${esc(t.meet_url)}" onclick="this.select()" title="Ссылка для коллег" />
                <button class="btn btn-sm" title="Копировать ссылку Meet" onclick="copyLink('${escJs(t.meet_url)}')">📋</button>
              </div>
-             <div style="display:flex;gap:4px;flex-wrap:wrap;">
-               <a class="btn btn-sm btn-primary" style="flex:1;justify-content:center;" href="${esc(t.meet_url)}" target="_blank">📹 Войти</a>
-               <button class="btn btn-sm" style="flex:1;justify-content:center;" title="Скопировать готовый текст приглашения с датой и ссылкой" onclick="copyMeetInvite('${escJs(t.id)}')">📨 Инвайт</button>
-               <a class="btn btn-sm" style="flex:1;justify-content:center;" href="${esc(tgShareHref)}" target="_blank" title="Переслать коллегам в Telegram">✈️ Telegram</a>
+             <div style="display:flex;gap:4px;flex-wrap:nowrap;">
+               <a class="btn btn-sm btn-primary" style="flex:1;justify-content:center;padding:5px 6px;font-size:11.5px;white-space:nowrap;" href="${esc(t.meet_url)}" target="_blank">📹 Войти</a>
+               <button class="btn btn-sm" style="flex:1;justify-content:center;padding:5px 6px;font-size:11.5px;white-space:nowrap;" title="Скопировать готовый текст приглашения с датой и ссылкой" onclick="copyMeetInvite('${escJs(t.id)}')">📨 Инвайт</button>
+               <a class="btn btn-sm" style="flex:1;justify-content:center;padding:5px 6px;font-size:11.5px;white-space:nowrap;" href="${esc(tgShareHref)}" target="_blank" title="Переслать коллегам в Telegram">✈️ TG</a>
              </div>
              <div style="display:flex;gap:4px;align-items:center;margin-top:2px;">
                <input id="tm-meet-guests" class="attr-inp" style="flex:1;font-size:11px;padding:4px 6px;" placeholder="email коллег через запятую..." onkeydown="if(event.key==='Enter'){event.preventDefault();tmInviteGuests();}" />
@@ -2053,6 +2069,7 @@
         ? `<a class="btn btn-sm" style="flex:1" href="${esc(t.doc_url)}" target="_blank">📄 Открыть Google Doc</a>
            <button class="btn btn-sm" onclick="copyLink('${escJs(t.doc_url)}')">📋</button>`
         : `<button class="btn btn-sm" style="width:100%" onclick="tmCreateDoc()">📄 Создать Google Doc (заметки)</button>`;
+      requestAnimationFrame(() => autoGrowAll(document.getElementById('task-modal-bg')));
     }
     function copyLink(url) {
       navigator.clipboard.writeText(url).then(() => toast('📋 Ссылка скопирована!')).catch(() => prompt('Скопируй ссылку:', url));
