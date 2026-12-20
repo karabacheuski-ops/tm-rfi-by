@@ -239,9 +239,9 @@
       opacity: 0; background: var(--card-hover); border-radius: 6px; padding: 1px;
     }
     .card:hover .card-hover-act { opacity: 1; }
-    .card-inline-subs { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; }
-    .sub-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
-    .sub-row input[type=checkbox] { width: 14px; height: 14px; accent-color: var(--ok); cursor: pointer; margin: 0; }
+    .card-inline-subs { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+    .sub-row { display: flex; align-items: flex-start; gap: 7px; font-size: 12.5px; line-height: 1.35; }
+    .sub-row input[type=checkbox] { width: 15px; height: 15px; min-height: 15px; flex-shrink: 0; accent-color: var(--ok); cursor: pointer; margin: 2px 0 0 0; }
     .sub-row.done span { text-decoration: line-through; color: var(--muted); }
     .sub-del { margin-left: auto; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; }
     .sub-del:hover { color: var(--p1); }
@@ -409,22 +409,26 @@
       .mob-hdr-act { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
       .mob-header .icon-btn { width: 38px; height: 38px; font-size: 17px; }
 
-      .main { padding: 10px 12px calc(92px + env(safe-area-inset-bottom, 0px)); }
-      .topbar { margin-bottom: 10px; gap: 8px; }
+      .main { padding: 10px 12px calc(136px + env(safe-area-inset-bottom, 0px)); }
+      .topbar { margin-bottom: 8px; gap: 8px; }
       .topbar h1 { display: none; }
       .controls { width: 100%; justify-content: space-between; }
       #search-input { width: 100% !important; display: none; }
       #search-input.mob-open { display: block; }
-      .mob-filter-toggle { display: inline-flex; }
+      .mob-filter-toggle { display: inline-flex; min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
       .filterbar { display: none !important; margin-bottom: 12px; }
       .filterbar.mob-open { display: grid !important; grid-template-columns: 1fr 1fr; gap: 7px; }
       .filterbar select { width: 100%; }
 
-      /* Prevent iOS Safari input auto-zoom + comfortable touch targets */
-      input, select, textarea { font-size: 16px; min-height: 40px; }
-      .btn { min-height: 38px; }
+      /* Prevent iOS Safari input auto-zoom + comfortable touch targets (never stretch checkboxes!) */
+      input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; min-height: 40px; }
+      .btn { min-height: 36px; }
+      .day-bar .btn { min-height: 34px; padding: 5px 10px; font-size: 12.5px; }
       .check-circle { width: 22px; height: 22px; min-width: 22px; }
       .card { padding: 12px; }
+      .card-inline-subs { gap: 8px; margin-top: 8px; padding-top: 8px; }
+      .sub-row { font-size: 13.5px; line-height: 1.35; gap: 9px; align-items: flex-start; }
+      .sub-row input[type=checkbox] { width: 17px; height: 17px; min-height: 17px; margin: 2px 0 0 0; flex-shrink: 0; }
       .card-hover-act { display: none; }
       .card-mob-move { display: flex; }
 
@@ -501,10 +505,10 @@
       .bnav-btn.active { color: var(--accent); font-weight: 700; }
 
       .mob-fab {
-        display: flex; position: fixed; right: 16px;
-        bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-        width: 54px; height: 54px; border-radius: 50%; border: none;
-        background: var(--accent); color: #fff; font-size: 28px; font-weight: 400;
+        display: flex; position: fixed; right: 14px;
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+        width: 50px; height: 50px; border-radius: 50%; border: none;
+        background: var(--accent); color: #fff; font-size: 26px; font-weight: 400;
         align-items: center; justify-content: center; cursor: pointer; z-index: 65;
         box-shadow: 0 6px 20px rgba(222,76,74,0.42);
       }
@@ -791,9 +795,9 @@
 
   <!-- Mobile Bottom Navigation + Floating Action Button -->
   <nav class="bottom-nav" aria-label="Навигация">
-    <button class="bnav-btn active" data-bnav="today" onclick="setView('today')"><span class="bi">📅</span><span>День</span></button>
+    <button class="bnav-btn active" data-bnav="today" onclick="setView('today')"><span class="bi">☀️</span><span>День</span></button>
     <button class="bnav-btn" data-bnav="projects" onclick="toggleDrawer(true)"><span class="bi">📁</span><span>Проекты</span></button>
-    <a class="bnav-btn" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener" style="text-decoration:none;"><span class="bi">📆</span><span>Календарь</span></a>
+    <a class="bnav-btn" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener" style="text-decoration:none;"><span class="bi">🗓</span><span>Календарь</span></a>
     <button class="bnav-btn" data-bnav="kb" onclick="setView('kb')"><span class="bi">🧠</span><span>Знания</span></button>
     <button class="bnav-btn" onclick="copyBookingLink()"><span class="bi">🤝</span><span>Запись</span></button>
   </nav>
