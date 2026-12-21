@@ -378,6 +378,18 @@
     .toast.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
     .toast button { border: none; background: transparent; color: var(--p1); font-weight: 600; cursor: pointer; padding: 0; font-size: 13px; }
     .empty { color: var(--muted); text-align: center; padding: 28px 12px; font-size: 13px; }
+    .nlp-preview { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; min-height: 0; }
+    .nlp-preview:empty { display: none; }
+    .nlp-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 500;
+      background: rgba(222,76,74,0.14); color: var(--text); border: 1px solid rgba(222,76,74,0.38);
+    }
+    .nlp-chip.p { background: rgba(75,143,234,0.14); border-color: rgba(75,143,234,0.38); }
+    .nlp-chip.c { background: rgba(68,187,133,0.14); border-color: rgba(68,187,133,0.38); }
+    .card.drop-before { box-shadow: 0 -3px 0 0 var(--accent); }
+    .card.drop-after { box-shadow: 0 3px 0 0 var(--accent); }
+    .card.dragging { opacity: 0.45; }
 
     @media (max-width: 860px) {
       body { overflow-x: hidden; }
@@ -761,10 +773,11 @@
           <option value="@дорога">🚗 @дорога</option>
         </select>
         <button id="btn-quick15" class="chip-btn" onclick="toggleQuick15()">⚡ Есть 15 мин</button>
-        <select id="sort-by" onchange="render()">
+        <select id="sort-by" onchange="onSortChange()">
           <option value="priority">Сортировка: Приоритет</option>
           <option value="due">Сортировка: По сроку</option>
           <option value="newest">Сортировка: Новые</option>
+          <option value="manual">Сортировка: Вручную</option>
         </select>
       </div>
 
@@ -970,7 +983,8 @@
   <!-- Global Quick Add Modal (Shortcut Q) -->
   <div id="qa-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('qa-modal-bg')">
     <div class="sm-modal">
-      <input id="qa-title" class="ic-title" style="font-size:16px;" placeholder="Название задачи (можно: «завтра 11:00 p1 каждый день»)" onkeydown="if(event.key==='Enter')submitQuickAdd()" />
+      <input id="qa-title" class="ic-title" style="font-size:16px;" placeholder="Пример: «Отчёт завтра 10:00 p1 #Турбо @звонок каждую неделю»" oninput="updateQaNlpPreview()" onkeydown="if(event.key==='Enter')submitQuickAdd()" />
+      <div id="qa-nlp-preview" class="nlp-preview"></div>
       <textarea id="qa-notes" class="ic-desc auto-grow" rows="2" placeholder="Описание (необязательно)" oninput="autoGrow(this)"></textarea>
       <div class="row">
         <select id="qa-project"></select>
@@ -1418,25 +1432,129 @@
       let priority = '';
       let recurrence = '';
       let due_iso = '';
-      const priMatch = title.match(/(?:^|\s)p([1-4])(?:\s|$)/i);
+      let project = '';
+      let context = '';
+
+      // Priority: p1..p4 or !1..!4
+      const priMatch = title.match(/(?:^|\s)(?:p|!)([1-4])(?:\s|$)/i);
       if (priMatch) { priority = 'P' + priMatch[1]; title = title.replace(priMatch[0], ' ').trim(); }
+
+      // Project: #Турбо / #Личное (matches existing projects case-insensitively)
+      const projMatch = title.match(/(?:^|\s)#([^\s#]+)/i);
+      if (projMatch && Array.isArray(STATE.projectsFull)) {
+        const needle = projMatch[1].toLowerCase();
+        const found = STATE.projectsFull.find(p => String(p.name || '').toLowerCase() === needle || String(p.name || '').toLowerCase().startsWith(needle));
+        if (found) {
+          project = found.name;
+          title = title.replace(projMatch[0], ' ').trim();
+        }
+      }
+
+      // Context tag: @5мин, @звонок, @дом, etc.
+      const ctxMatch = title.match(/(?:^|\s)(@[^\s@]+)/i);
+      if (ctxMatch) {
+        context = ctxMatch[1].toLowerCase();
+        title = title.replace(ctxMatch[0], ' ').trim();
+      }
+
+      // Recurrence
       if (/(?:^|\s)(каждый день|ежедневно)(?:\s|$)/i.test(title)) { recurrence = 'daily'; title = title.replace(/(?:^|\s)(каждый день|ежедневно)(?:\s|$)/i, ' ').trim(); }
       else if (/(?:^|\s)(по будням)(?:\s|$)/i.test(title)) { recurrence = 'weekdays'; title = title.replace(/(?:^|\s)(по будням)(?:\s|$)/i, ' ').trim(); }
+      else if (/(?:^|\s)(каждые 2 недели|раз в 2 недели)(?:\s|$)/i.test(title)) { recurrence = 'biweekly'; title = title.replace(/(?:^|\s)(каждые 2 недели|раз в 2 недели)(?:\s|$)/i, ' ').trim(); }
       else if (/(?:^|\s)(каждую неделю|еженедельно)(?:\s|$)/i.test(title)) { recurrence = 'weekly'; title = title.replace(/(?:^|\s)(каждую неделю|еженедельно)(?:\s|$)/i, ' ').trim(); }
+      else if (/(?:^|\s)(каждый месяц|ежемесячно|раз в месяц)(?:\s|$)/i.test(title)) { recurrence = 'monthly'; title = title.replace(/(?:^|\s)(каждый месяц|ежемесячно|раз в месяц)(?:\s|$)/i, ' ').trim(); }
 
-      const timeMatch = title.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
-      const hm = timeMatch ? (String(timeMatch[1]).padStart(2,'0') + ':' + timeMatch[2]) : '09:00';
-      if (/(?:^|\s)сегодня(?:\s|$)/i.test(title)) {
-        due_iso = STATE.todayStr + 'T' + (timeMatch ? hm : '18:00') + ':00' + STATE.tzOffset;
-        title = title.replace(/(?:^|\s)сегодня(?:\s|$)/i, ' ').trim();
-        if (timeMatch) title = title.replace(timeMatch[0], '').trim();
+      // Time: HH:MM (optionally preceded by "в ")
+      const timeMatch = title.match(/(?:^|\s)(?:в\s+)?([01]?\d|2[0-3]):([0-5]\d)(?:\s|$)/i);
+      const hm = timeMatch ? (String(timeMatch[1]).padStart(2, '0') + ':' + timeMatch[2]) : '09:00';
+      const baseDay = new Date(STATE.todayStr + 'T12:00:00' + STATE.tzOffset);
+      let dateStr = '';
+
+      if (/(?:^|\s)послезавтра(?:\s|$)/i.test(title)) {
+        const d = new Date(baseDay.getTime() + 2 * 86400000);
+        dateStr = toLocalIso(d).slice(0, 10);
+        title = title.replace(/(?:^|\s)послезавтра(?:\s|$)/i, ' ').trim();
       } else if (/(?:^|\s)завтра(?:\s|$)/i.test(title)) {
-        const tom = toLocalIso(new Date(Date.now() + 86400000)).slice(0, 10);
-        due_iso = tom + 'T' + hm + ':00' + STATE.tzOffset;
+        const d = new Date(baseDay.getTime() + 86400000);
+        dateStr = toLocalIso(d).slice(0, 10);
         title = title.replace(/(?:^|\s)завтра(?:\s|$)/i, ' ').trim();
-        if (timeMatch) title = title.replace(timeMatch[0], '').trim();
+      } else if (/(?:^|\s)сегодня(?:\s|$)/i.test(title)) {
+        dateStr = STATE.todayStr;
+        title = title.replace(/(?:^|\s)сегодня(?:\s|$)/i, ' ').trim();
+      } else {
+        const wdMap = [
+          { re: /(?:^|\s)(в\s+)?(понедельник|пн)(?:\s|$)/i, wd: 1 },
+          { re: /(?:^|\s)(во\s+)?(вторник|вт)(?:\s|$)/i, wd: 2 },
+          { re: /(?:^|\s)(в\s+)?(среду|среда|ср)(?:\s|$)/i, wd: 3 },
+          { re: /(?:^|\s)(в\s+)?(четверг|чт)(?:\s|$)/i, wd: 4 },
+          { re: /(?:^|\s)(в\s+)?(пятницу|пятница|пт)(?:\s|$)/i, wd: 5 },
+          { re: /(?:^|\s)(в\s+)?(субботу|суббота|сб)(?:\s|$)/i, wd: 6 },
+          { re: /(?:^|\s)(в\s+)?(воскресенье|вс)(?:\s|$)/i, wd: 0 },
+        ];
+        for (const w of wdMap) {
+          if (w.re.test(title)) {
+            const d = new Date(baseDay.getTime());
+            let delta = (w.wd - d.getDay() + 7) % 7;
+            if (delta === 0) delta = 7;
+            d.setDate(d.getDate() + delta);
+            dateStr = toLocalIso(d).slice(0, 10);
+            title = title.replace(w.re, ' ').trim();
+            break;
+          }
+        }
+        if (!dateStr) {
+          const dm = title.match(/(?:^|\s)(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?:\s|$)/);
+          if (dm) {
+            const day = String(dm[1]).padStart(2, '0');
+            const mon = String(dm[2]).padStart(2, '0');
+            let yr = dm[3] ? Number(dm[3]) : baseDay.getFullYear();
+            if (yr < 100) yr += 2000;
+            dateStr = `${yr}-${mon}-${day}`;
+            title = title.replace(dm[0], ' ').trim();
+          }
+        }
       }
-      return { title: title.replace(/\s{2,}/g, ' ').trim() || rawTitle.trim(), priority, recurrence, due_iso };
+
+      if (dateStr) {
+        due_iso = dateStr + 'T' + (timeMatch ? hm : (dateStr === STATE.todayStr ? '18:00' : '09:00')) + ':00' + STATE.tzOffset;
+        if (timeMatch) title = title.replace(timeMatch[0], ' ').trim();
+      } else if (timeMatch) {
+        due_iso = STATE.todayStr + 'T' + hm + ':00' + STATE.tzOffset;
+        title = title.replace(timeMatch[0], ' ').trim();
+      }
+
+      return {
+        title: title.replace(/\s{2,}/g, ' ').trim() || rawTitle.trim(),
+        priority, recurrence, due_iso, project, context
+      };
+    }
+
+    function renderNlpPreviewHtml(nlp) {
+      if (!nlp) return '';
+      const chips = [];
+      if (nlp.project) chips.push(`<span class="nlp-chip p">📁 ${esc(nlp.project)}</span>`);
+      if (nlp.due_iso) chips.push(`<span class="nlp-chip">📅 ${esc(nlp.due_iso.slice(5, 10))} ${esc(nlp.due_iso.slice(11, 16))}</span>`);
+      if (nlp.priority) chips.push(`<span class="nlp-chip">🚩 ${esc(nlp.priority)}</span>`);
+      if (nlp.recurrence) chips.push(`<span class="nlp-chip p">🔁 ${esc(fmtRec(nlp.recurrence))}</span>`);
+      if (nlp.context) chips.push(`<span class="nlp-chip c">🏷 ${esc(nlp.context)}</span>`);
+      return chips.join('');
+    }
+    function updateQaNlpPreview() {
+      const el = document.getElementById('qa-nlp-preview');
+      const inp = document.getElementById('qa-title');
+      if (!el || !inp) return;
+      el.innerHTML = inp.value.trim() ? renderNlpPreviewHtml(parseInlineNlp(inp.value)) : '';
+    }
+    function updateColNlpPreview(colId) {
+      const el = document.getElementById('ic-nlp-' + colId);
+      const inp = document.getElementById('ic-title-' + colId);
+      if (!el || !inp) return;
+      el.innerHTML = inp.value.trim() ? renderNlpPreviewHtml(parseInlineNlp(inp.value)) : '';
+    }
+    function onSortChange() {
+      const s = document.getElementById('sort-by');
+      if (s) try { localStorage.setItem('tm_sort_by', s.value); } catch (e) {}
+      render();
     }
 
     function getActiveProjectObj() { return STATE.projectSlug ? STATE.projectsFull.find(p => p.slug === STATE.projectSlug) || null : null; }
@@ -1781,12 +1899,13 @@
       const payload = {
         title: nlp.title,
         notes,
-        project: ap ? ap.name : 'Inbox',
+        project: nlp.project || (ap ? ap.name : 'Inbox'),
         stage: colId,
         priority: selPri !== 'P3' ? selPri : (nlp.priority || 'P3'),
         time_priority: selTp,
         due_iso: dueVal ? (dueVal + ':00' + STATE.tzOffset) : nlp.due_iso,
-        recurrence: selRec !== 'none' ? selRec : (nlp.recurrence || 'none')
+        recurrence: selRec !== 'none' ? selRec : (nlp.recurrence || 'none'),
+        context: nlp.context || ''
       };
       // Instant 0ms Optimistic UI (Todoist speed!)
       const tmpId = 'TMP-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
@@ -1837,6 +1956,7 @@
       const qc = document.getElementById('qa-context'); if (qc) qc.value = '';
       const qh = document.getElementById('qa-habit'); if (qh) qh.checked = false;
       const qcf = document.getElementById('qa-conflict'); if (qcf) { qcf.className = 'conflict-banner'; qcf.innerHTML = ''; }
+      const qnlp = document.getElementById('qa-nlp-preview'); if (qnlp) qnlp.innerHTML = '';
       document.getElementById('qa-modal-bg').classList.add('open');
       setTimeout(() => document.getElementById('qa-title').focus(), 40);
     }
@@ -1854,7 +1974,7 @@
       const payload = {
         title: nlp.title,
         notes: document.getElementById('qa-notes').value.trim(),
-        project: document.getElementById('qa-project').value || 'Inbox',
+        project: nlp.project || document.getElementById('qa-project').value || 'Inbox',
         stage: document.getElementById('qa-stage').value || getActiveColumns()[0].id,
         priority: selPri !== 'P3' ? selPri : (nlp.priority || 'P3'),
         time_priority: document.getElementById('qa-tp').value,
@@ -1864,7 +1984,7 @@
         needs_meet: Boolean(document.getElementById('qa-meet').checked),
         recurrence: selRec !== 'none' ? selRec : (nlp.recurrence || (isHabit ? 'daily' : 'none')),
         waiting_for: (document.getElementById('qa-waiting') && document.getElementById('qa-waiting').value.trim()) || '',
-        context: (document.getElementById('qa-context') && document.getElementById('qa-context').value) || '',
+        context: (document.getElementById('qa-context') && document.getElementById('qa-context').value) || nlp.context || '',
         is_habit: isHabit,
         subtasks: subArr
       };
@@ -2703,6 +2823,88 @@
       }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiSyncNotebookLm(ACCESS_KEY);
     }
 
+    let DRAG_TASK_ID = '';
+    function onCardDragStart(ev, taskId, cardEl) {
+      DRAG_TASK_ID = taskId;
+      ev.dataTransfer.setData('text/plain', taskId);
+      ev.dataTransfer.effectAllowed = 'move';
+      setTimeout(() => cardEl && cardEl.classList.add('dragging'), 0);
+    }
+    function onCardDragEnd(cardEl) {
+      DRAG_TASK_ID = '';
+      if (cardEl) cardEl.classList.remove('dragging');
+      document.querySelectorAll('.card.drop-before,.card.drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
+    }
+    function onCardDragOver(ev, cardEl) {
+      if (!DRAG_TASK_ID || DRAG_COL_ID) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const rect = cardEl.getBoundingClientRect();
+      const before = ev.clientY < rect.top + rect.height / 2;
+      cardEl.classList.toggle('drop-before', before);
+      cardEl.classList.toggle('drop-after', !before);
+    }
+    function onCardDragLeave(cardEl) {
+      cardEl.classList.remove('drop-before', 'drop-after');
+    }
+    function onCardDrop(ev, targetTaskId, targetColId, cardEl) {
+      if (DRAG_COL_ID) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const rect = cardEl.getBoundingClientRect();
+      const insertBefore = ev.clientY < rect.top + rect.height / 2;
+      cardEl.classList.remove('drop-before', 'drop-after');
+      const taskId = ev.dataTransfer.getData('text/plain') || DRAG_TASK_ID;
+      DRAG_TASK_ID = '';
+      if (!taskId || taskId === targetTaskId) return;
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      // Switch to manual sort so the user sees their exact drop position immediately
+      const sortEl = document.getElementById('sort-by');
+      if (sortEl && sortEl.value !== 'manual') {
+        sortEl.value = 'manual';
+        try { localStorage.setItem('tm_sort_by', 'manual'); } catch (e) {}
+      }
+      const cols = getColumnsForTask(t);
+      const colIds = new Set(cols.map(c => c.id));
+      const targetCol = cols.find(c => c.id === targetColId);
+      const colTasks = STATE.tasks
+        .filter(x => x.id !== taskId && resolveTaskColId(x, cols, colIds) === targetColId)
+        .sort((a, b) => (Number(a.sort_order || 0) - Number(b.sort_order || 0)) || ((PRI_ORDER[a.priority] || 3) - (PRI_ORDER[b.priority] || 3)));
+      // Seed clean spaced sort orders if tasks currently share 0
+      const allZero = colTasks.every(x => !Number(x.sort_order || 0));
+      if (allZero) colTasks.forEach((x, idx) => { x.sort_order = (idx + 1) * 1000; });
+      const tgtIdx = colTasks.findIndex(x => x.id === targetTaskId);
+      let newOrder = 1000;
+      if (tgtIdx < 0) {
+        newOrder = colTasks.length ? (Number(colTasks[colTasks.length - 1].sort_order || 0) + 1000) : 1000;
+      } else if (insertBefore) {
+        const prev = tgtIdx > 0 ? Number(colTasks[tgtIdx - 1].sort_order || 0) : (Number(colTasks[tgtIdx].sort_order || 0) - 2000);
+        const cur = Number(colTasks[tgtIdx].sort_order || 0);
+        newOrder = (prev + cur) / 2;
+      } else {
+        const cur = Number(colTasks[tgtIdx].sort_order || 0);
+        const nxt = tgtIdx < colTasks.length - 1 ? Number(colTasks[tgtIdx + 1].sort_order || 0) : (cur + 2000);
+        newOrder = (cur + nxt) / 2;
+      }
+      const isDoneCol = Boolean(targetCol && targetCol.is_done);
+      const muteRem = Boolean(targetCol && isMutedCol(targetCol));
+      t.stage = targetColId;
+      t.status = isDoneCol ? 'done' : 'open';
+      t.sort_order = newOrder;
+      if (muteRem) { t.remind_at_iso = ''; t.reminded = 'true'; }
+      saveLocalCache(); renderProjectTree(); render();
+      google.script.run.withSuccessHandler(res => {
+        if (res && res.updated) {
+          const i = STATE.tasks.findIndex(x => x.id === res.updated.id);
+          if (i >= 0) STATE.tasks[i] = res.updated;
+          saveLocalCache();
+          if (res.rolledOver) { renderProjectTree(); render(); toast('🔁 Перенесено на следующий цикл в той же колонке'); }
+        }
+      }).withFailureHandler(e => toast('Ошибка сортировки: ' + e.message))
+        .apiReorderTask(ACCESS_KEY, taskId, targetColId, isDoneCol, muteRem, newOrder);
+    }
+
     /* ---------- Render Card & Views ---------- */
     function renderCard(t, isKanban, colIdx, cols) {
       const isDone = t.status === 'done';
@@ -2721,9 +2923,14 @@
           </div>`;
       }
 
+      const cardColId = (Array.isArray(cols) && colIdx >= 0 && cols[colIdx]) ? cols[colIdx].id : (t.stage || 'todo');
       return `
         <div class="card ${isDone ? 'done' : ''}" draggable="${isKanban ? 'true' : 'false'}"
-             ondragstart="event.dataTransfer.setData('text/plain','${t.id}')"
+             ondragstart="onCardDragStart(event,'${t.id}',this)"
+             ondragend="onCardDragEnd(this)"
+             ondragover="onCardDragOver(event,this)"
+             ondragleave="onCardDragLeave(this)"
+             ondrop="onCardDrop(event,'${t.id}','${escJs(cardColId)}',this)"
              onclick="openTaskModal('${t.id}')">
           <button class="check-circle ${esc(t.priority)} ${isDone ? 'checked' : ''}"
                   onclick="onToggleTask('${t.id}', event)" title="Выполнить">${isDone ? '✓' : ''}</button>
@@ -2773,7 +2980,8 @@
       }
       return `
         <div class="inline-composer">
-          <input id="ic-title-${esc(colId)}" class="ic-title" placeholder="Название задачи..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitColComposer('${escJs(colId)}');}" />
+          <input id="ic-title-${esc(colId)}" class="ic-title" placeholder="Задача (завтра 10:00 p1 #Проект @5мин)" oninput="updateColNlpPreview('${escJs(colId)}')" onkeydown="if(event.key==='Enter'){event.preventDefault();submitColComposer('${escJs(colId)}');}" />
+          <div id="ic-nlp-${esc(colId)}" class="nlp-preview"></div>
           <textarea id="ic-desc-${esc(colId)}" class="ic-desc" rows="1" placeholder="Описание"></textarea>
           <div class="ic-chips">
             <input id="ic-due-${esc(colId)}" type="datetime-local" title="Срок" />
@@ -2980,6 +3188,10 @@
         return true;
       });
       list.sort((a, b) => {
+        if (sortBy === 'manual') {
+          const d = Number(a.sort_order || 0) - Number(b.sort_order || 0);
+          if (d !== 0) return d;
+        }
         if (sortBy === 'due') return (a.due_iso || '9999').localeCompare(b.due_iso || '9999');
         if (sortBy === 'newest') return (b.created_at || '').localeCompare(a.created_at || '');
         const pd = (PRI_ORDER[a.priority] || 3) - (PRI_ORDER[b.priority] || 3);
@@ -3624,6 +3836,11 @@
     });
 
     restoreLocalCache();
+    try {
+      const savedSort = localStorage.getItem('tm_sort_by');
+      const sortEl = document.getElementById('sort-by');
+      if (savedSort && sortEl) sortEl.value = savedSort;
+    } catch (e) {}
     if (STATE.view === 'today') {
       if (!STATE.selectedDate) STATE.selectedDate = STATE.todayStr;
       document.querySelectorAll('.sidebar .nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'today'));
