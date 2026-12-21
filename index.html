@@ -658,7 +658,22 @@
     .karma-bars { display: flex; align-items: flex-end; gap: 8px; height: 96px; padding-top: 12px; }
     .karma-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
     .karma-bar-fill { width: 100%; max-width: 30px; background: var(--accent); border-radius: 5px 5px 0 0; min-height: 3px; transition: height .25s; }
+    /* Eisenhower Matrix 2x2 */
+    .matrix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .matrix-q { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; min-height: 220px; display: flex; flex-direction: column; gap: 8px; }
+    .matrix-q.q1 { border-top: 3px solid var(--p1); }
+    .matrix-q.q2 { border-top: 3px solid var(--p2); }
+    .matrix-q.q3 { border-top: 3px solid var(--p3); }
+    .matrix-q.q4 { border-top: 3px solid var(--muted); }
+    .matrix-q.drag-over { border-color: var(--accent); background: rgba(222,76,74,0.08); }
+    .matrix-hdr { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13.5px; }
+    .m-blocked { background: rgba(245,158,11,.15); color: #fbbf24; padding: 1px 6px; border-radius: 5px; font-weight: 500; }
+    .m-urg { background: rgba(222,76,74,.14); color: #fda4af; padding: 1px 6px; border-radius: 5px; font-weight: 600; font-size: 10.5px; }
+    .card.is-blocked { opacity: 0.62; border-style: dashed; }
+    .offline-bar { display: none; background: #92400e; color: #fef3c7; text-align: center; font-size: 12px; padding: 5px 10px; font-weight: 600; }
+    .offline-bar.show { display: block; }
     @media (max-width: 860px) {
+      .matrix-grid { grid-template-columns: 1fr; }
       .cal-layout { grid-template-columns: 1fr; }
       .cal-grid.cols-7 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .cal-grid.cols-3 { grid-template-columns: 1fr; }
@@ -731,6 +746,7 @@
     <span id="tm-u-email"></span>
     <button onclick="tmSignOut()" title="Выйти из аккаунта">Выйти</button>
   </div>
+  <div id="offline-bar" class="offline-bar">📡 Офлайн-режим — изменения сохраняются локально и отправятся при появлении сети</div>
   <div id="drawer-backdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <div class="app">
     <aside id="sidebar" class="sidebar">
@@ -738,6 +754,7 @@
         <div class="brand"><span class="brand-icon">✓</span> TaskMind</div>
         <div style="display:flex;gap:2px;">
           <button class="icon-btn" title="Командная палитра (Ctrl+K)" onclick="openCmdPalette()">⌘</button>
+          <button class="icon-btn" title="Ритуал дня (Sunsama: планирование и закрытие дня)" onclick="openRitualModal('morning')">🌅</button>
           <button class="icon-btn" title="Продуктивность / Карма и Импорт Todoist" onclick="openKarmaModal()">📊</button>
           <button class="icon-btn" id="theme-btn" title="Переключить тему" onclick="toggleTheme()">☀️</button>
         </div>
@@ -805,7 +822,9 @@
             <button id="lay-board" class="active" onclick="setLayout('board')">🗂 Доска</button>
             <button id="lay-list" onclick="setLayout('list')">☰ Список</button>
             <button id="lay-calendar" onclick="setLayout('calendar')">🗓 Календарь</button>
+            <button id="lay-matrix" onclick="setLayout('matrix')">⊞ Матрица</button>
           </div>
+          <button class="btn btn-sm btn-primary" onclick="showNextBestTask()" title="Taskwarrior Urgency: выбрать главную задачу прямо сейчас">🎯 Что сейчас?</button>
           <button id="btn-mob-filters" class="btn btn-sm mob-filter-toggle" onclick="toggleMobFilters()">⚙️ Фильтры</button>
           <input id="search-input" type="search" placeholder="Поиск... (/)" oninput="render()" style="width:170px;" />
           <button id="btn-kb-add" class="btn btn-primary" style="display:none;" onclick="toggleKbPanel()">+ В Базу знаний</button>
@@ -843,6 +862,7 @@
         <button id="btn-quick15" class="chip-btn" onclick="toggleQuick15()">⚡ Есть 15 мин</button>
         <select id="sort-by" onchange="onSortChange()">
           <option value="priority">Сортировка: Приоритет</option>
+          <option value="urgency">🔥 Умный приоритет (Urgency)</option>
           <option value="due">Сортировка: По сроку</option>
           <option value="newest">Сортировка: Новые</option>
           <option value="manual">Сортировка: Вручную</option>
@@ -1063,6 +1083,10 @@
             <span class="attr-lbl">🏷 Метки (несколько, через запятую)</span>
             <input id="tm-labels" placeholder="срочно, клиент, дизайн..." style="width:100%" onchange="tmSaveMeta(false)" />
           </div>
+          <div>
+            <span class="attr-lbl">🔒 Зависит от задачи (блокер)</span>
+            <select id="tm-blocked-by" style="width:100%" onchange="tmSaveMeta(false)"></select>
+          </div>
           <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-2);cursor:pointer;">
             <input id="tm-habit" type="checkbox" style="width:15px;height:15px;min-height:15px;accent-color:var(--ok);" onchange="tmSaveMeta(false)" /> 🔥 Привычка (мягкий сброс + серия)
           </label>
@@ -1185,6 +1209,32 @@
     <span id="pomo-float-title" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2);"></span>
     <button class="icon-btn" onclick="pomoToggle()" title="Пауза/Старт">⏯</button>
     <button class="icon-btn" onclick="pomoReset()" title="Сброс">✕</button>
+  </div>
+
+  <!-- Sunsama Daily Planning & Shutdown Ritual Modal -->
+  <div id="ritual-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('ritual-modal-bg')">
+    <div class="sm-modal" style="max-width:580px;max-height:88dvh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 id="ritual-title">🌅 Ритуал дня (Sunsama)</h3>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <button class="btn btn-sm" onclick="openRitualModal('morning')">☀️ Утро</button>
+          <button class="btn btn-sm" onclick="openRitualModal('shutdown')">🌙 Закрытие</button>
+          <button class="icon-btn" onclick="closeModal('ritual-modal-bg')">✕</button>
+        </div>
+      </div>
+      <div id="ritual-body" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Next Best Task (Taskwarrior Urgency) Modal -->
+  <div id="next-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('next-modal-bg')">
+    <div class="sm-modal" style="max-width:500px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>🎯 Главная задача прямо сейчас</h3>
+        <button class="icon-btn" onclick="closeModal('next-modal-bg')">✕</button>
+      </div>
+      <div id="next-body" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
   </div>
 
   <!-- Command Palette Modal (Ctrl+K) -->
@@ -1497,6 +1547,7 @@
       if (e.key === 'Escape') {
         closeModal('task-modal-bg'); closeModal('qa-modal-bg'); closeModal('proj-modal-bg');
         closeModal('kb-modal-bg'); closeModal('tpl-modal-bg'); closeModal('cmd-modal-bg'); closeModal('karma-modal-bg');
+        closeModal('ritual-modal-bg'); closeModal('next-modal-bg');
         const rp = document.getElementById('resched-pop'); if (rp) rp.classList.remove('open');
         toggleDrawer(false);
         if (STATE.bulkMode) toggleBulkMode(false);
@@ -1509,7 +1560,7 @@
       else if (e.key === '/') { e.preventDefault(); document.getElementById('search-input').focus(); }
       else if ((e.key === 'v' || e.key === 'V' || e.key === 'м' || e.key === 'М') && STATE.view === 'board') {
         e.preventDefault();
-        const order = ['board', 'list', 'calendar'];
+        const order = ['board', 'list', 'calendar', 'matrix'];
         setLayout(order[(order.indexOf(STATE.layout) + 1) % order.length]);
       }
     });
@@ -1890,6 +1941,7 @@
       const lb = document.getElementById('lay-board'); if (lb) lb.classList.toggle('active', l === 'board');
       const ll = document.getElementById('lay-list'); if (ll) ll.classList.toggle('active', l === 'list');
       const lc = document.getElementById('lay-calendar'); if (lc) lc.classList.toggle('active', l === 'calendar');
+      const lm = document.getElementById('lay-matrix'); if (lm) lm.classList.toggle('active', l === 'matrix');
       render();
     }
 
@@ -2324,6 +2376,13 @@
       document.getElementById('tm-remind').value = t.remind_at_iso ? t.remind_at_iso.slice(0, 16) : startDisp;
       renderExtraRemindersUi(t);
       const lbEl = document.getElementById('tm-labels'); if (lbEl) lbEl.value = (t.labels_list || []).join(', ');
+      const bbEl = document.getElementById('tm-blocked-by');
+      if (bbEl) {
+        bbEl.innerHTML = '<option value="">— Не заблокирована —</option>' +
+          STATE.tasks.filter(x => x.id !== t.id && x.status !== 'done')
+            .map(x => `<option value="${esc(x.id)}">🔒 ${esc(x.title).slice(0, 48)} (${esc(x.project || 'Inbox')})</option>`).join('');
+        bbEl.value = t.blocked_by || '';
+      }
       loadTaskComments(t.id);
       const remSt = document.getElementById('tm-rem-status');
       if (!t.remind_at_iso) remSt.textContent = 'выкл';
@@ -2639,6 +2698,11 @@
         labels: (document.getElementById('tm-labels') && document.getElementById('tm-labels').value)
           ? document.getElementById('tm-labels').value.split(',').map(x => x.trim()).filter(Boolean)
           : [],
+        blocked_by: (() => {
+          const val = (document.getElementById('tm-blocked-by') && document.getElementById('tm-blocked-by').value) || '';
+          if (val && wouldCreateDepCycle(id, val)) { toast('⚠️ Нельзя создать циклическую зависимость'); return ''; }
+          return val;
+        })(),
         priority: document.getElementById('tm-priority').value,
         time_priority: document.getElementById('tm-tp').value,
         duration_min: Number(document.getElementById('tm-dur').value || 30),
@@ -3124,8 +3188,12 @@ loadDashboard(false);
       const dlRisk = Boolean(dlDay && !isDone && ((dueDayStr && dueDayStr > dlDay) || dlDay < STATE.todayStr));
       const dlChip = dlDay ? `<span class="m-item m-deadline ${dlRisk ? 'risk' : ''}" title="Жёсткий дедлайн">🎯 ${esc(dlDay.slice(5))}</span>` : '';
       const lblChips = (t.labels_list || []).slice(0, 3).map(l => `<span class="m-item m-lbl">#${esc(l)}</span>`).join('');
+      const blocker = getActiveBlocker(t);
+      const blockerChip = blocker ? `<span class="m-item m-blocked" title="Ждёт завершения задачи: ${esc(blocker.title)}">🔒 Ждёт: ${esc(blocker.title).slice(0, 20)}</span>` : '';
+      const sortModeNow = (document.getElementById('sort-by') && document.getElementById('sort-by').value) || '';
+      const urgChip = (!isDone && sortModeNow === 'urgency') ? `<span class="m-item m-urg" title="Taskwarrior Urgency Score">🔥 ${computeTaskUrgency(t).score.toFixed(1)}</span>` : '';
       return `
-        <div class="card ${isDone ? 'done' : ''} ${isHeader ? 'is-header' : ''} ${isBulkSel ? 'bulk-selected' : ''}" draggable="${isKanban && !STATE.bulkMode ? 'true' : 'false'}"
+        <div class="card ${isDone ? 'done' : ''} ${isHeader ? 'is-header' : ''} ${isBulkSel ? 'bulk-selected' : ''} ${blocker ? 'is-blocked' : ''}" draggable="${isKanban && !STATE.bulkMode ? 'true' : 'false'}"
              ondragstart="onCardDragStart(event,'${t.id}',this)"
              ondragend="onCardDragEnd(this)"
              ondragover="onCardDragOver(event,this)"
@@ -3141,6 +3209,8 @@ loadDashboard(false);
             <div class="card-meta">
               ${fmtDueChip(t.due_iso, isDone, t.start_iso)}
               ${dlChip}
+              ${urgChip}
+              ${blockerChip}
               ${t.waiting_for ? `<span class="m-item m-wait">⏳ ${esc(t.waiting_for)}</span>` : ''}
               ${t.context ? `<span class="m-item m-ctx">${esc(t.context)}</span>` : ''}
               ${lblChips}
@@ -3394,6 +3464,9 @@ loadDashboard(false);
         return true;
       });
       list.sort((a, b) => {
+        if (sortBy === 'urgency') {
+          return computeTaskUrgency(b).score - computeTaskUrgency(a).score;
+        }
         if (sortBy === 'manual') {
           const d = Number(a.sort_order || 0) - Number(b.sort_order || 0);
           if (d !== 0) return d;
@@ -3419,6 +3492,10 @@ loadDashboard(false);
 
       if (STATE.view === 'board' && STATE.layout === 'calendar') {
         renderCalendarLayout(list);
+        return;
+      }
+      if (STATE.view === 'board' && STATE.layout === 'matrix') {
+        renderEisenhowerMatrix(list);
         return;
       }
 
@@ -3830,6 +3907,8 @@ loadDashboard(false);
           <button class="btn btn-sm" onclick="shiftSelectedDate(1)">След. ▶</button>
           <input type="date" value="${esc(targetDay)}" onchange="setSelectedDate(this.value)" />
           <button class="btn btn-sm" onclick="fetchDaySchedule('${escJs(targetDay)}')" title="Перепроверить Google Календарь">↻ Календарь</button>
+          <button class="btn btn-sm btn-primary" onclick="runMotionAutoSchedule('${escJs(targetDay)}')" title="Motion: автоматически расставить задачи в свободные слоты дня вокруг встреч">🤖 Автоплан</button>
+          <button class="btn btn-sm" onclick="openRitualModal('morning')" title="Sunsama: утренний / вечерний ритуал">🌅 Ритуал</button>
         </div>`;
 
       const dayTasks = filteredTasks.filter(t => {
@@ -4705,6 +4784,273 @@ loadDashboard(false);
     }
 
     loadDashboard(false);
+    /* ================= 6 Market-Leader Algorithms ================= */
+
+    // A1. Dependency Graph (DAG + DFS Cycle Check)
+    function getActiveBlocker(t) {
+      if (!t || !t.blocked_by) return null;
+      const b = STATE.tasks.find(x => x.id === t.blocked_by && x.status !== 'done');
+      return b || null;
+    }
+    function wouldCreateDepCycle(taskId, candidateBlockerId) {
+      let cur = candidateBlockerId;
+      const seen = new Set([taskId]);
+      while (cur) {
+        if (seen.has(cur)) return true;
+        seen.add(cur);
+        const node = STATE.tasks.find(x => x.id === cur);
+        cur = node ? node.blocked_by : '';
+      }
+      return false;
+    }
+
+    // A2. Taskwarrior Urgency Scoring Engine
+    function computeTaskUrgency(t) {
+      if (!t || t.status === 'done') return { score: 0, reasons: [] };
+      let score = 0;
+      const reasons = [];
+      const priW = { P1: 6.0, P2: 3.9, P3: 1.8, P4: 0.4 };
+      const pw = priW[t.priority || 'P3'] || 1.8;
+      score += pw;
+      if (t.priority === 'P1' || t.priority === 'P2') reasons.push('Приоритет ' + t.priority + ' (+' + pw.toFixed(1) + ')');
+
+      const refIso = t.deadline_iso || t.due_iso;
+      if (refIso) {
+        const diffDays = (new Date(refIso.slice(0, 10) + 'T12:00:00' + STATE.tzOffset).getTime() - new Date(STATE.todayStr + 'T12:00:00' + STATE.tzOffset).getTime()) / 86400000;
+        let dw = 0;
+        if (diffDays < 0) { dw = 12.0 + Math.min(4, Math.abs(diffDays) * 0.5); reasons.push('Просрочено (+' + dw.toFixed(1) + ')'); }
+        else if (diffDays === 0) { dw = 10.5; reasons.push('Срок сегодня (+10.5)'); }
+        else if (diffDays <= 2) { dw = 8.0; reasons.push('Срок ≤ 2 дней (+8.0)'); }
+        else if (diffDays <= 7) { dw = 4.5; reasons.push('На этой неделе (+4.5)'); }
+        else { dw = 1.5; }
+        score += dw;
+      }
+      if (t.deadline_iso && t.due_iso && t.due_iso.slice(0, 10) > t.deadline_iso.slice(0, 10)) {
+        score += 5.0; reasons.push('⚠️ Риск срыва дедлайна (+5.0)');
+      }
+      // Blocking bonus: if this task blocks other open tasks
+      const blocksCount = STATE.tasks.filter(x => x.status !== 'done' && x.blocked_by === t.id).length;
+      if (blocksCount > 0) {
+        const bw = 8.0 * blocksCount;
+        score += bw; reasons.push('Блокирует ' + blocksCount + ' зад. (+' + bw.toFixed(1) + ')');
+      }
+      // Age factor (prevents backlog rot, up to +2.0 over 30 days)
+      if (t.created_at) {
+        const ageDays = Math.max(0, (Date.now() - new Date(t.created_at).getTime()) / 86400000);
+        const aw = Math.min(2.0, (ageDays / 30) * 2.0);
+        score += aw;
+      }
+      // Penalty if blocked or waiting/muted
+      if (getActiveBlocker(t)) { score -= 10.0; reasons.push('🔒 Заблокирована (-10)'); }
+      if (t.waiting_for || isTaskInMutedCol(t)) { score -= 8.0; reasons.push('⏳ Ожидание (-8)'); }
+      return { score: Math.max(0, score), reasons };
+    }
+
+    function showNextBestTask() {
+      const candidates = STATE.tasks
+        .filter(t => t.status !== 'done' && !String(t.title || '').trim().startsWith('* ') && !getActiveBlocker(t) && !t.waiting_for && !isTaskInMutedCol(t))
+        .map(t => ({ task: t, u: computeTaskUrgency(t) }))
+        .sort((a, b) => b.u.score - a.u.score);
+      const body = document.getElementById('next-body');
+      if (!candidates.length) {
+        body.innerHTML = '<div class="empty">🎉 Все активные задачи выполнены!</div>';
+      } else {
+        const top = candidates[0];
+        const nextTwo = candidates.slice(1, 3);
+        body.innerHTML = `
+          <div style="background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <span class="m-urg">🔥 Urgency: ${top.u.score.toFixed(1)}</span>
+              <span style="font-size:12px;color:var(--text-2);">📁 ${esc(top.task.project || 'Inbox')}</span>
+            </div>
+            <div style="font-size:16px;font-weight:700;margin-bottom:6px;">${esc(top.task.title)}</div>
+            <div style="font-size:12px;color:var(--text-2);margin-bottom:10px;">Почему сейчас: ${esc(top.u.reasons.join(' · ') || 'Наивысший приоритет')}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-primary" onclick="closeModal('next-modal-bg');openTaskModal('${escJs(top.task.id)}')">✏️ Открыть и начать</button>
+              <button class="btn btn-sm" onclick="closeModal('next-modal-bg');onToggleTask('${escJs(top.task.id)}')">✅ Уже сделано</button>
+            </div>
+          </div>
+          ${nextTwo.length ? `<div style="font-size:12px;color:var(--muted);">Следующие в очереди:</div>` + nextTwo.map(x => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--panel);border-radius:8px;cursor:pointer;" onclick="closeModal('next-modal-bg');openTaskModal('${escJs(x.task.id)}')">
+              <span style="font-size:12.5px;">${esc(x.task.title)}</span>
+              <span class="m-urg">${x.u.score.toFixed(1)}</span>
+            </div>`).join('') : ''}`;
+      }
+      document.getElementById('next-modal-bg').classList.add('open');
+    }
+
+    // A3. Motion Auto-Scheduler (Greedy Time-Blocking into Free Calendar Slots)
+    function runMotionAutoSchedule(targetDay) {
+      const day = targetDay || STATE.selectedDate || STATE.todayStr;
+      const sched = STATE.daySchedule && STATE.daySchedule.dateStr === day ? STATE.daySchedule : null;
+      // Build free minute windows [startMin, endMin]
+      let windows = [];
+      if (sched && Array.isArray(sched.freeSlots) && sched.freeSlots.length) {
+        sched.freeSlots.forEach(sl => {
+          const s = String(sl.start || '').match(/(\d{2}):(\d{2})/);
+          const e = String(sl.end || '').match(/(\d{2}):(\d{2})/);
+          if (s && e) windows.push([Number(s[1]) * 60 + Number(s[2]), Number(e[1]) * 60 + Number(e[2])]);
+        });
+      }
+      if (!windows.length) windows = [[9 * 60, 13 * 60], [14 * 60, 19 * 60]];
+      const nowMin = (day === STATE.todayStr) ? (new Date().getHours() * 60 + new Date().getMinutes() + 15) : (9 * 60);
+      windows = windows.map(([a, b]) => [Math.max(a, nowMin), b]).filter(([a, b]) => b - a >= 15);
+
+      const pool = STATE.tasks
+        .filter(t => t.status !== 'done' && !getActiveBlocker(t) && !t.waiting_for && !isTaskInMutedCol(t) && String(t.is_habit).toLowerCase() !== 'true' && !String(t.title || '').trim().startsWith('* '))
+        .filter(t => !t.due_iso || t.due_iso.slice(0, 10) <= day)
+        .sort((a, b) => computeTaskUrgency(b).score - computeTaskUrgency(a).score);
+
+      const planned = [];
+      const overflow = [];
+      const fmtM = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      for (const t of pool) {
+        const dur = Math.max(15, Number(t.duration_min || 30));
+        let placed = false;
+        for (let i = 0; i < windows.length; i++) {
+          const [ws, we] = windows[i];
+          if (we - ws >= dur) {
+            const startIso = day + 'T' + fmtM(ws) + ':00' + STATE.tzOffset;
+            const endIso = day + 'T' + fmtM(ws + dur) + ':00' + STATE.tzOffset;
+            planned.push({ id: t.id, title: t.title, start_iso: startIso, due_iso: endIso, remind_at_iso: startIso, slotLabel: fmtM(ws) + '–' + fmtM(ws + dur) });
+            windows[i][0] = ws + dur + 10; // 10-min buffer between tasks
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) overflow.push(t);
+      }
+      if (!planned.length) return toast('Нет свободных окон или задач для автопланирования на ' + day);
+      const summary = planned.map(p => '• ' + p.slotLabel + ' — ' + p.title).join('\n') +
+        (overflow.length ? ('\n\n⚠️ Не влезло в день (' + overflow.length + '): ' + overflow.slice(0, 3).map(x => x.title).join(', ')) : '');
+      if (!confirm('🤖 Motion Автоплан на ' + day + ':\n\n' + summary + '\n\nПрименить это расписание?')) return;
+      toast('🤖 Расставляю задачи в слоты...');
+      google.script.run.withSuccessHandler(res => {
+        if (res && Array.isArray(res.tasks)) res.tasks.forEach(u => updateLocalTask(u));
+        fetchDaySchedule(day);
+        toast('✅ Автоплан применён (' + planned.length + ' задач)');
+      }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiAutoScheduleDay(ACCESS_KEY, planned);
+    }
+
+    // A4. Eisenhower Matrix 2x2 (TickTick) with Drag&Drop
+    function classifyMatrixQuad(t) {
+      const imp = (t.priority === 'P1' || t.priority === 'P2');
+      const refIso = t.deadline_iso || t.due_iso || '';
+      let urg = false;
+      if (refIso) {
+        const diff = (new Date(refIso.slice(0, 10) + 'T12:00:00' + STATE.tzOffset).getTime() - new Date(STATE.todayStr + 'T12:00:00' + STATE.tzOffset).getTime()) / 86400000;
+        if (diff <= 2) urg = true;
+      }
+      if (imp && urg) return 'q1';
+      if (imp && !urg) return 'q2';
+      if (!imp && urg) return 'q3';
+      return 'q4';
+    }
+    function onMatrixDrop(ev, quad) {
+      ev.preventDefault();
+      ev.currentTarget.classList.remove('drag-over');
+      const taskId = ev.dataTransfer.getData('text/plain') || DRAG_TASK_ID;
+      if (!taskId) return;
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const todayIso = STATE.todayStr + 'T18:00:00' + STATE.tzOffset;
+      const nextWk = toLocalIso(new Date(Date.now() + 5 * 86400000)).slice(0, 10) + 'T10:00:00' + STATE.tzOffset;
+      const patch = quad === 'q1' ? { priority: 'P1', due_iso: todayIso, start_iso: todayIso }
+        : quad === 'q2' ? { priority: 'P2', due_iso: nextWk, start_iso: nextWk }
+        : quad === 'q3' ? { priority: 'P3', due_iso: todayIso, start_iso: todayIso }
+        : { priority: 'P4', due_iso: '', start_iso: '' };
+      Object.assign(t, patch);
+      saveLocalCache(); render();
+      google.script.run.withSuccessHandler(u => { updateLocalTask(u); toast('⊞ Задача перенесена в квадрант'); })
+        .apiUpdateTaskMeta(ACCESS_KEY, taskId, patch);
+    }
+    function renderEisenhowerMatrix(list) {
+      const open = list.filter(t => t.status !== 'done' && !String(t.title || '').trim().startsWith('* '));
+      const quads = [
+        { id: 'q1', title: '🔥 Срочно и важно (Сделать сейчас)', hint: 'P1/P2 · срок ≤ 2 дн' },
+        { id: 'q2', title: '🎯 Важно, не срочно (Запланировать)', hint: 'P1/P2 · позже' },
+        { id: 'q3', title: '⚡ Срочно, не важно (Делегировать)', hint: 'P3/P4 · срок ≤ 2 дн' },
+        { id: 'q4', title: '🧊 Не срочно, не важно (Потом)', hint: 'P3/P4 · позже / без срока' }
+      ];
+      document.getElementById('content').innerHTML = '<div class="matrix-grid">' + quads.map(q => {
+        const items = open.filter(t => classifyMatrixQuad(t) === q.id);
+        return `
+          <div class="matrix-q ${q.id}" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="onMatrixDrop(event,'${q.id}')">
+            <div class="matrix-hdr"><span>${esc(q.title)}</span><span class="col-cnt">${items.length}</span></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:-4px;">${esc(q.hint)}</div>
+            <div class="col-cards">${items.map(t => renderCard(t, true, -1, null)).join('') || '<div class="empty">Перетащи задачу сюда</div>'}</div>
+          </div>`;
+      }).join('') + '</div>';
+    }
+
+    // A5. Sunsama Daily Planning & Shutdown Ritual
+    function openRitualModal(mode) {
+      const isShut = mode === 'shutdown';
+      document.getElementById('ritual-title').textContent = isShut ? '🌙 Закрытие дня (Sunsama Shutdown)' : '☀️ Утренний ритуал планирования (Sunsama)';
+      const body = document.getElementById('ritual-body');
+      const open = STATE.tasks.filter(t => t.status !== 'done' && !t.waiting_for && !isTaskInMutedCol(t) && String(t.is_habit).toLowerCase() !== 'true');
+      const overdue = open.filter(t => t.due_iso && t.due_iso.slice(0, 10) < STATE.todayStr);
+      const todayList = open.filter(t => t.due_iso && t.due_iso.slice(0, 10) === STATE.todayStr);
+      const doneToday = STATE.tasks.filter(t => t.status === 'done' && String(t.updated_at || '').startsWith(STATE.todayStr));
+      const plannedMin = todayList.reduce((acc, t) => acc + Number(t.duration_min || 30), 0);
+
+      if (!isShut) {
+        body.innerHTML = `
+          <div style="background:var(--panel);padding:12px;border-radius:10px;border:1px solid var(--border);">
+            <b>Шаг 1. Вчерашние хвосты (${overdue.length})</b>
+            <div style="font-size:12px;color:var(--text-2);margin:4px 0 8px;">${overdue.length ? 'Разбери просроченные задачи перед стартом дня:' : '✅ Просроченных задач нет — отличный старт!'}</div>
+            ${overdue.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-primary" onclick="onRescheduleOverdue('today');openRitualModal('morning')">📅 Все на сегодня</button><button class="btn btn-sm" onclick="onRescheduleOverdue('tomorrow');openRitualModal('morning')">🌅 Все на завтра</button></div>` : ''}
+          </div>
+          <div style="background:var(--panel);padding:12px;border-radius:10px;border:1px solid var(--border);">
+            <b>Шаг 2. Реалистичный бюджет дня (${Math.floor(plannedMin/60)}ч ${plannedMin%60}м · ${todayList.length} задач)</b>
+            <div style="font-size:12px;color:var(--text-2);margin:4px 0 8px;">${plannedMin > 360 ? '⚠️ Больше 6 часов — лучше перенести часть на завтра, чтобы не выгореть.' : '✅ Нагрузка комфортная.'}</div>
+            <div style="display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto;">
+              ${todayList.map(t => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--border);"><span>${esc(t.title)}</span><span style="color:var(--muted);">${esc(t.duration_min || 30)}м</span></div>`).join('') || '<div style="font-size:12px;color:var(--muted);">На сегодня задач пока нет</div>'}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="closeModal('ritual-modal-bg');setView('today');runMotionAutoSchedule(STATE.todayStr)">🤖 Автоплан дня (Motion)</button>
+            <button class="btn btn-sm btn-primary" onclick="closeModal('ritual-modal-bg');setView('today');toast('☀️ План на день зафиксирован!')">✅ Начать день</button>
+          </div>`;
+      } else {
+        const remaining = overdue.concat(todayList);
+        body.innerHTML = `
+          <div style="background:var(--panel);padding:12px;border-radius:10px;border:1px solid var(--border);">
+            <b>Шаг 1. Итоги дня</b>
+            <div style="font-size:14px;margin-top:4px;">✅ Закрыто сегодня: <b>${doneToday.length}</b> · ⏳ Осталось: <b>${remaining.length}</b></div>
+          </div>
+          <div style="background:var(--panel);padding:12px;border-radius:10px;border:1px solid var(--border);">
+            <b>Шаг 2. Перенос хвостов на завтра</b>
+            <div style="font-size:12px;color:var(--text-2);margin:4px 0 8px;">${remaining.length ? 'Не оставляй просрочку в ночь — перенеси всё на завтра одним кликом:' : '🎉 Всё закрыто! Можно спокойно отдыхать.'}</div>
+            ${remaining.length ? `<button class="btn btn-sm btn-primary" onclick="shutdownRollToTomorrow()">🌅 Перенести все (${remaining.length}) на завтра</button>` : ''}
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="btn btn-sm btn-primary" onclick="closeModal('ritual-modal-bg');toast('🌙 Рабочий день закрыт. Отдыхай!')">🌙 Закрыть день</button>
+          </div>`;
+      }
+      document.getElementById('ritual-modal-bg').classList.add('open');
+    }
+    function shutdownRollToTomorrow() {
+      const tomIso = toLocalIso(new Date(Date.now() + 86400000)).slice(0, 10) + 'T09:00:00' + STATE.tzOffset;
+      const ids = STATE.tasks.filter(t => t.status !== 'done' && !t.waiting_for && !isTaskInMutedCol(t) && String(t.is_habit).toLowerCase() !== 'true' && t.due_iso && t.due_iso.slice(0, 10) <= STATE.todayStr).map(t => t.id);
+      if (!ids.length) return;
+      google.script.run.withSuccessHandler(() => {
+        closeModal('ritual-modal-bg'); loadDashboard(false); toast('🌅 Все задачи (' + ids.length + ') перенесены на завтра');
+      }).apiBulkUpdateTasks(ACCESS_KEY, ids, 'due', tomIso);
+    }
+
+    // A6. Offline-First PWA Service Worker Registration & Online/Offline Indicator
+    function updateOfflineUi() {
+      const bar = document.getElementById('offline-bar');
+      if (bar) bar.classList.toggle('show', !navigator.onLine);
+    }
+    window.addEventListener('online', () => { updateOfflineUi(); toast('🌐 Связь восстановлена — синхронизирую...'); loadDashboard(false); });
+    window.addEventListener('offline', () => { updateOfflineUi(); toast('📡 Офлайн-режим: кэш доступен'); });
+    updateOfflineUi();
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
     setTimeout(checkDeepLinkHash, 600);
   </script>
 
