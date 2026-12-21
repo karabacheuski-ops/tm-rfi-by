@@ -612,6 +612,58 @@
     .col.col-drag-over { border-left: 3px solid var(--accent) !important; background: rgba(222,76,74,0.08); }
     .col-grip { cursor: grab; color: var(--muted); font-size: 13px; padding: 2px 3px; user-select: none; line-height: 1; }
     .col-grip:active { cursor: grabbing; }
+    .card.is-header { background: transparent; border-style: dashed; padding: 7px 10px; }
+    .card.is-header .card-title { font-weight: 700; color: var(--text-2); letter-spacing: .01em; }
+    .card.bulk-selected { outline: 2px solid var(--accent); background: rgba(222,76,74,0.08); }
+    .m-deadline { color: #f59e0b; font-weight: 600; }
+    .m-deadline.risk { color: var(--p1); background: rgba(239,68,68,.14); padding: 1px 6px; border-radius: 5px; }
+    .m-lbl { background: rgba(139,92,246,.14); color: #c4b5fd; padding: 1px 6px; border-radius: 99px; font-size: 11px; }
+    .sub-grip { cursor: grab; color: var(--muted); font-size: 12px; padding: 0 3px; user-select: none; }
+    .sub-drag-over { border-top: 2px solid var(--accent) !important; }
+    .cmt-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .cmt-item { font-size: 12.5px; padding: 7px 9px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); }
+    .cmt-item.activity { background: transparent; border-style: dashed; color: var(--text-2); font-size: 11.5px; padding: 4px 8px; }
+    .cmt-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
+    /* Calendar Grid Layout */
+    .cal-layout { display: grid; grid-template-columns: 1fr 230px; gap: 12px; align-items: start; }
+    .cal-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .cal-grid { display: grid; gap: 8px; }
+    .cal-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cal-grid.cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .cal-cell { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px; min-height: 128px; display: flex; flex-direction: column; gap: 5px; }
+    .cal-cell.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px rgba(222,76,74,.35); }
+    .cal-cell.other-month { opacity: .48; }
+    .cal-cell.drag-over { border-color: var(--accent); background: rgba(222,76,74,.10); }
+    .cal-cell-hdr { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--text-2); padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+    .cal-chip { font-size: 11.5px; padding: 4px 6px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--p3); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cal-chip.P1 { border-left-color: var(--p1); }
+    .cal-chip.P2 { border-left-color: var(--p2); }
+    .cal-chip.P4 { border-left-color: var(--muted); }
+    .cal-chip.done { opacity: .5; text-decoration: line-through; }
+    .cal-unsched { background: var(--sidebar); border: 1px solid var(--border); border-radius: 10px; padding: 10px; max-height: 72vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    /* Command Palette (Ctrl+K) */
+    .cmd-box { width: 100%; max-width: 560px; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+    .cmd-inp { width: 100%; border: none; border-bottom: 1px solid var(--border); background: transparent; padding: 14px 16px; font-size: 15px; color: var(--text); outline: none; }
+    .cmd-list { max-height: 55vh; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+    .cmd-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text); border: none; background: transparent; text-align: left; width: 100%; }
+    .cmd-item:hover, .cmd-item.active { background: var(--elevated); }
+    .cmd-tag { font-size: 11px; color: var(--muted); }
+    /* Floating Bulk Action Bar & Reschedule Popover */
+    .bulk-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 98; display: none; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 8px 12px; box-shadow: 0 12px 36px rgba(0,0,0,.55); }
+    .bulk-bar.open { display: flex; }
+    .resched-pop { position: fixed; z-index: 120; display: none; flex-direction: column; gap: 4px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: 10px; padding: 8px; min-width: 175px; box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+    .resched-pop.open { display: flex; }
+    .resched-pop button { text-align: left; justify-content: flex-start; }
+    /* Karma Bar Chart */
+    .karma-bars { display: flex; align-items: flex-end; gap: 8px; height: 96px; padding-top: 12px; }
+    .karma-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .karma-bar-fill { width: 100%; max-width: 30px; background: var(--accent); border-radius: 5px 5px 0 0; min-height: 3px; transition: height .25s; }
+    @media (max-width: 860px) {
+      .cal-layout { grid-template-columns: 1fr; }
+      .cal-grid.cols-7 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cal-grid.cols-3 { grid-template-columns: 1fr; }
+      .bulk-bar { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 24px); justify-content: center; }
+    }
   </style>
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
@@ -684,7 +736,11 @@
     <aside id="sidebar" class="sidebar">
       <div class="sb-top">
         <div class="brand"><span class="brand-icon">✓</span> TaskMind</div>
-        <button class="icon-btn" id="theme-btn" title="Переключить тему" onclick="toggleTheme()">☀️</button>
+        <div style="display:flex;gap:2px;">
+          <button class="icon-btn" title="Командная палитра (Ctrl+K)" onclick="openCmdPalette()">⌘</button>
+          <button class="icon-btn" title="Продуктивность / Карма и Импорт Todoist" onclick="openKarmaModal()">📊</button>
+          <button class="icon-btn" id="theme-btn" title="Переключить тему" onclick="toggleTheme()">☀️</button>
+        </div>
       </div>
       <button class="quick-add-sb" onclick="openQuickAdd()" title="Горячая клавиша Q">
         <span class="plus-badge">+</span> Добавить задачу
@@ -698,6 +754,17 @@
       <button class="nav-btn" data-view="done" onclick="setView('done')"><span class="nav-left">✅ Выполненные</span><span class="cnt" id="cnt-done">0</span></button>
       <button class="nav-btn" data-view="archive" onclick="setView('archive')"><span class="nav-left">📦 Архив</span><span class="cnt" id="cnt-archive">0</span></button>
       <button class="nav-btn" data-view="kb" onclick="setView('kb')"><span class="nav-left">🧠 База знаний</span><span class="cnt" id="cnt-kb">0</span></button>
+
+      <div id="favorites-section" style="display:none;">
+        <div class="sb-hdr"><span>⭐ Избранное</span></div>
+        <div id="favorites-list"></div>
+      </div>
+
+      <div class="sb-hdr">
+        <span>🔍 Фильтры</span>
+        <button class="icon-btn" title="Сохранить текущие фильтры" onclick="saveCurrentFilterPrompt()">＋</button>
+      </div>
+      <div id="saved-filters-list"></div>
 
       <div class="sb-hdr">
         <span>Мои проекты</span>
@@ -737,6 +804,7 @@
           <div class="seg" id="layout-seg">
             <button id="lay-board" class="active" onclick="setLayout('board')">🗂 Доска</button>
             <button id="lay-list" onclick="setLayout('list')">☰ Список</button>
+            <button id="lay-calendar" onclick="setLayout('calendar')">🗓 Календарь</button>
           </div>
           <button id="btn-mob-filters" class="btn btn-sm mob-filter-toggle" onclick="toggleMobFilters()">⚙️ Фильтры</button>
           <input id="search-input" type="search" placeholder="Поиск... (/)" oninput="render()" style="width:170px;" />
@@ -779,6 +847,15 @@
           <option value="newest">Сортировка: Новые</option>
           <option value="manual">Сортировка: Вручную</option>
         </select>
+        <select id="group-by" onchange="render()" title="Динамическая группировка">
+          <option value="stage">Группировка: Разделы</option>
+          <option value="priority">Группировка: Приоритет</option>
+          <option value="due">Группировка: Срок</option>
+          <option value="project">Группировка: Проект</option>
+        </select>
+        <button id="btn-show-done" class="chip-btn" style="display:none;" onclick="toggleShowProjectDone()" title="Показать выполненные и архивные задачи этого проекта">👁 Выполненные</button>
+        <button id="btn-bulk-mode" class="chip-btn" onclick="toggleBulkMode()" title="Массовое выделение задач">☑️ Выбрать</button>
+        <button class="chip-btn" onclick="saveCurrentFilterPrompt()" title="Сохранить текущий фильтр в боковое меню">💾 Фильтр</button>
       </div>
 
       <div id="smart-banner" class="smart-banner"></div>
@@ -876,6 +953,14 @@
               <button class="btn btn-sm" onclick="tmAddSub()">Добавить</button>
             </div>
           </div>
+          <div style="border-top:1px solid var(--border);padding-top:10px;">
+            <span class="attr-lbl">💬 Комментарии и история изменений</span>
+            <div id="tm-comments" class="cmt-list"></div>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <input id="tm-new-comment" placeholder="Добавить комментарий / апдейт (Enter)..." style="flex:1;" onkeydown="if(event.key==='Enter')tmAddComment()" />
+              <button class="btn btn-sm" onclick="tmAddComment()">Отправить</button>
+            </div>
+          </div>
         </div>
         <div class="tm-right">
           <div><span class="attr-lbl">Проект / подпроект</span><select id="tm-project" style="width:100%" onchange="tmSaveMeta()"></select></div>
@@ -903,6 +988,16 @@
             <div id="tm-conflict" class="conflict-banner"></div>
           </div>
           <div>
+            <span class="attr-lbl" style="margin-bottom:2px;">🎯 Жёсткий дедлайн (крайний срок)</span>
+            <input id="tm-deadline" type="date" style="width:100%" onchange="tmSaveMeta(false)" />
+            <div class="attr-quick" style="margin-top:4px;">
+              <button class="btn btn-sm" onclick="tmQuickDeadline(3)">+3 дн</button>
+              <button class="btn btn-sm" onclick="tmQuickDeadline(7)">+1 нед</button>
+              <button class="btn btn-sm" onclick="tmQuickDeadline(30)">+1 мес</button>
+              <button class="btn btn-sm" onclick="tmQuickDeadline(0)">Снять</button>
+            </div>
+          </div>
+          <div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
               <span class="attr-lbl" style="margin:0;">🔔 Напоминание (Telegram)</span>
               <span id="tm-rem-status" style="font-size:11px;color:var(--muted);"></span>
@@ -916,6 +1011,11 @@
               <button class="btn btn-sm" onclick="tmQuickRemind(-1)">Выкл</button>
             </div>
             <input id="tm-remind" type="datetime-local" style="width:100%" onchange="tmSaveMeta(true)" />
+            <div id="tm-extra-rems" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;"></div>
+            <div style="display:flex;gap:4px;margin-top:4px;">
+              <input id="tm-extra-rem-inp" type="datetime-local" style="flex:1;font-size:11.5px;" />
+              <button class="btn btn-sm" onclick="tmAddExtraReminder()" title="Добавить ещё одно напоминание">+ 🔔</button>
+            </div>
           </div>
           <div>
             <span class="attr-lbl">Повторение (регулярность)</span>
@@ -959,6 +1059,10 @@
               </select>
             </div>
           </div>
+          <div>
+            <span class="attr-lbl">🏷 Метки (несколько, через запятую)</span>
+            <input id="tm-labels" placeholder="срочно, клиент, дизайн..." style="width:100%" onchange="tmSaveMeta(false)" />
+          </div>
           <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-2);cursor:pointer;">
             <input id="tm-habit" type="checkbox" style="width:15px;height:15px;min-height:15px;accent-color:var(--ok);" onchange="tmSaveMeta(false)" /> 🔥 Привычка (мягкий сброс + серия)
           </label>
@@ -968,11 +1072,13 @@
             <div id="tm-cal-box" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
             <div id="tm-doc-box" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
           </div>
-          <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
             <span id="tm-id-badge" style="font-size:11px;color:var(--muted);"></span>
-            <div style="display:flex;gap:5px;">
-              <button class="btn btn-sm" onclick="tmArchiveTask()" title="Перенести задачу в лист Archive">📦 В архив</button>
-              <button class="btn btn-sm btn-danger" onclick="tmDeleteTask()">🗑 Удалить</button>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="tmCopyDeepLink()" title="Скопировать прямую ссылку на задачу">🔗</button>
+              <button class="btn btn-sm" onclick="tmDuplicateTask()" title="Дублировать задачу со всеми подзадачами">📋</button>
+              <button class="btn btn-sm" onclick="tmArchiveTask()" title="Перенести задачу в лист Archive">📦</button>
+              <button class="btn btn-sm btn-danger" onclick="tmDeleteTask()" title="Удалить задачу">🗑</button>
             </div>
           </div>
         </div>
@@ -1080,6 +1186,55 @@
     <button class="icon-btn" onclick="pomoToggle()" title="Пауза/Старт">⏯</button>
     <button class="icon-btn" onclick="pomoReset()" title="Сброс">✕</button>
   </div>
+
+  <!-- Command Palette Modal (Ctrl+K) -->
+  <div id="cmd-modal-bg" class="modal-bg" style="align-items:flex-start;padding-top:10vh;" onclick="if(event.target===this)closeModal('cmd-modal-bg')">
+    <div class="cmd-box">
+      <input id="cmd-input" class="cmd-inp" placeholder="Поиск задач, проектов, фильтров или команд... (Esc — закрыть)" oninput="renderCmdList()" onkeydown="onCmdKeydown(event)" />
+      <div id="cmd-list" class="cmd-list"></div>
+    </div>
+  </div>
+
+  <!-- Productivity / Karma + Todoist Import/Export Modal -->
+  <div id="karma-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('karma-modal-bg')">
+    <div class="sm-modal" style="max-width:560px;max-height:88dvh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>📊 Продуктивность (Карма) и Импорт</h3>
+        <button class="icon-btn" onclick="closeModal('karma-modal-bg')">✕</button>
+      </div>
+      <div id="karma-body" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+        <b style="font-size:13px;">📥 Импорт из Todoist (CSV) / Бэкап</b>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+            📥 Импорт Todoist CSV
+            <input id="todoist-csv-inp" type="file" accept=".csv,text/csv" style="display:none;" onchange="onImportTodoistCsv(this)" />
+          </label>
+          <button class="btn btn-sm" onclick="exportTasksCsv()">📤 Экспорт CSV</button>
+          <button class="btn btn-sm" onclick="exportTasksJson()">💾 Бэкап JSON</button>
+        </div>
+        <div id="import-status" style="font-size:12px;color:var(--text-2);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Bulk Action Bar -->
+  <div id="bulk-bar" class="bulk-bar">
+    <b id="bulk-cnt" style="font-size:12.5px;">0 выбрано</b>
+    <button class="btn btn-sm" onclick="bulkAction('due','today')">📅 Сегодня</button>
+    <button class="btn btn-sm" onclick="bulkAction('due','tomorrow')">🌅 Завтра</button>
+    <select id="bulk-pri" style="font-size:12px;" onchange="if(this.value){bulkAction('priority',this.value);this.value='';}">
+      <option value="">🚩 Приоритет...</option>
+      <option value="P1">🔴 P1</option><option value="P2">🟠 P2</option><option value="P3">🔵 P3</option><option value="P4">⚪ P4</option>
+    </select>
+    <select id="bulk-proj" style="font-size:12px;" onchange="if(this.value){bulkAction('project',this.value);this.value='';}"></select>
+    <button class="btn btn-sm" onclick="bulkAction('archive','')">📦 В архив</button>
+    <button class="btn btn-sm btn-danger" onclick="bulkAction('delete','')">🗑</button>
+    <button class="icon-btn" onclick="toggleBulkMode(false)" title="Снять выделение">✕</button>
+  </div>
+
+  <!-- Quick Hover Reschedule Popover -->
+  <div id="resched-pop" class="resched-pop" onclick="event.stopPropagation()"></div>
 
   <div id="img-lightbox" onclick="this.classList.remove('open')">
     <img id="img-lightbox-pic" src="" alt="Просмотр скриншота" />
@@ -1245,7 +1400,9 @@
       collapsedCols: {}, expandedCards: {}, openMenuCol: null, undoFn: null,
       kbLinkEditorOpen: false, quick15Only: false, staleOnly: false, editingSubKey: '',
       archiveTasks: [], archiveCount: 0, archiveLoaded: false, archiveLoading: false,
-      attachments: []
+      attachments: [], savedFilters: [], favorites: [], productivityStats: null,
+      activeFilterId: '', showProjectDone: false, bulkMode: false, bulkIds: {},
+      calMode: 'week', calAnchor: '', commentsCache: {}
     };
     let POMO = { seconds: 1500, running: false, timer: null, taskTitle: '' };
 
@@ -1328,13 +1485,21 @@
       }, 60);
     }
 
-    // Keyboard shortcuts (Todoist style: Q = Quick Add, / = Search, Esc = Close)
+    // Keyboard shortcuts (Todoist style: Ctrl+K = Command Palette, Q = Quick Add, / = Search, V = Layout, Esc = Close)
     document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K' || e.key === 'л' || e.key === 'Л')) {
+        e.preventDefault();
+        openCmdPalette();
+        return;
+      }
       const tag = (e.target && e.target.tagName) || '';
       const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       if (e.key === 'Escape') {
-        closeModal('task-modal-bg'); closeModal('qa-modal-bg'); closeModal('proj-modal-bg'); closeModal('kb-modal-bg'); closeModal('tpl-modal-bg');
+        closeModal('task-modal-bg'); closeModal('qa-modal-bg'); closeModal('proj-modal-bg');
+        closeModal('kb-modal-bg'); closeModal('tpl-modal-bg'); closeModal('cmd-modal-bg'); closeModal('karma-modal-bg');
+        const rp = document.getElementById('resched-pop'); if (rp) rp.classList.remove('open');
         toggleDrawer(false);
+        if (STATE.bulkMode) toggleBulkMode(false);
         STATE.openComposerCol = null; STATE.renamingCol = null; STATE.addingCol = false; STATE.openMenuCol = null;
         render();
         return;
@@ -1342,12 +1507,21 @@
       if (inInput) return;
       if (e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й') { e.preventDefault(); openQuickAdd(); }
       else if (e.key === '/') { e.preventDefault(); document.getElementById('search-input').focus(); }
+      else if ((e.key === 'v' || e.key === 'V' || e.key === 'м' || e.key === 'М') && STATE.view === 'board') {
+        e.preventDefault();
+        const order = ['board', 'list', 'calendar'];
+        setLayout(order[(order.indexOf(STATE.layout) + 1) % order.length]);
+      }
     });
 
     document.addEventListener('click', function (e) {
       if (STATE.openMenuCol && !e.target.closest('.col-menu-wrap')) {
         STATE.openMenuCol = null;
         document.querySelectorAll('.col-dropdown.open').forEach(el => el.classList.remove('open'));
+      }
+      const rp = document.getElementById('resched-pop');
+      if (rp && rp.classList.contains('open') && !e.target.closest('#resched-pop')) {
+        rp.classList.remove('open');
       }
     });
 
@@ -1631,6 +1805,9 @@
           STATE.knowledgeBase = data.knowledgeBase || [];
           STATE.attachments = data.attachments || [];
           STATE.templates = data.templates || STATE.templates || [];
+          STATE.savedFilters = data.savedFilters || STATE.savedFilters || [];
+          STATE.favorites = data.favorites || STATE.favorites || [];
+          STATE.productivityStats = data.productivityStats || STATE.productivityStats || null;
           STATE.todayCapacity = data.todayCapacity || null;
           STATE.staleIds = data.staleIds || [];
           STATE.dndUntilIso = data.dndUntilIso || '';
@@ -1672,6 +1849,7 @@
               <span class="cnt">${cnt || ''}</span>
             </button>
             <span class="proj-act">
+              <button class="icon-btn" title="${isFavorite('project', proj.slug) ? 'Убрать из Избранного' : 'В Избранное'}" onclick="toggleFavorite('project','${escJs(proj.slug)}')">${isFavorite('project', proj.slug) ? '⭐' : '☆'}</button>
               <button class="icon-btn" title="Создать подпроект" onclick="openProjectModal('${escJs(proj.slug)}')">＋</button>
               ${proj.slug !== 'inbox' ? `<button class="icon-btn" title="Удалить" onclick="onDeleteProject('${escJs(proj.slug)}','${escJs(proj.name)}')">×</button>` : ''}
             </span>
@@ -1709,8 +1887,9 @@
     }
     function setLayout(l) {
       STATE.layout = l;
-      document.getElementById('lay-board').classList.toggle('active', l === 'board');
-      document.getElementById('lay-list').classList.toggle('active', l === 'list');
+      const lb = document.getElementById('lay-board'); if (lb) lb.classList.toggle('active', l === 'board');
+      const ll = document.getElementById('lay-list'); if (ll) ll.classList.toggle('active', l === 'list');
+      const lc = document.getElementById('lay-calendar'); if (lc) lc.classList.toggle('active', l === 'calendar');
       render();
     }
 
@@ -2141,7 +2320,11 @@
       const startDisp = t.start_iso ? t.start_iso.slice(0, 16) : (t.due_iso ? t.due_iso.slice(0, 16) : '');
       if (stEl) stEl.value = startDisp;
       document.getElementById('tm-due').value = t.due_iso ? t.due_iso.slice(0, 16) : '';
+      const dlEl = document.getElementById('tm-deadline'); if (dlEl) dlEl.value = t.deadline_iso ? t.deadline_iso.slice(0, 10) : '';
       document.getElementById('tm-remind').value = t.remind_at_iso ? t.remind_at_iso.slice(0, 16) : startDisp;
+      renderExtraRemindersUi(t);
+      const lbEl = document.getElementById('tm-labels'); if (lbEl) lbEl.value = (t.labels_list || []).join(', ');
+      loadTaskComments(t.id);
       const remSt = document.getElementById('tm-rem-status');
       if (!t.remind_at_iso) remSt.textContent = 'выкл';
       else if (String(t.reminded).toLowerCase() === 'true') remSt.textContent = '✅ отправлено';
@@ -2229,8 +2412,13 @@
             </div>
           </div>` : '';
         return `
-          <div style="display:flex;flex-direction:column;">
+          <div style="display:flex;flex-direction:column;" draggable="true"
+               ondragstart="onSubDragStart(event,'${escJs(s.id)}')"
+               ondragover="onSubDragOver(event,this)"
+               ondragleave="onSubDragLeave(this)"
+               ondrop="onSubDrop(event,'${escJs(s.id)}',this)">
             <div class="sub-row ${s.done ? 'done' : ''}">
+              <span class="sub-grip" title="Потяни, чтобы переставить подзадачу">⋮⋮</span>
               <input type="checkbox" ${s.done ? 'checked' : ''} onchange="onToggleSub('${t.id}','${escJs(s.id)}')" />
               <div style="flex:1;min-width:0;cursor:pointer;" onclick="toggleSubEditor('${escJs(t.id)}','${escJs(s.id)}')">
                 <span style="word-break:break-word;">${esc(s.text)}</span>
@@ -2447,6 +2635,10 @@
         is_done_column: isDoneStage,
         start_iso: startLocal ? (startLocal + ':00' + STATE.tzOffset) : '',
         due_iso: dueLocal ? (dueLocal + ':00' + STATE.tzOffset) : '',
+        deadline_iso: (document.getElementById('tm-deadline') && document.getElementById('tm-deadline').value) ? (document.getElementById('tm-deadline').value + 'T23:59:00' + STATE.tzOffset) : '',
+        labels: (document.getElementById('tm-labels') && document.getElementById('tm-labels').value)
+          ? document.getElementById('tm-labels').value.split(',').map(x => x.trim()).filter(Boolean)
+          : [],
         priority: document.getElementById('tm-priority').value,
         time_priority: document.getElementById('tm-tp').value,
         duration_min: Number(document.getElementById('tm-dur').value || 30),
@@ -2636,14 +2828,14 @@
     function onRescheduleOverdue(mode) {
       toast('🧹 Переношу просроченные задачи...');
       google.script.run.withSuccessHandler(r => {
-        loadDashboard(false);
+loadDashboard(false);
         toast('🧹 Перенесено задач: ' + (r ? r.count : 0));
       }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiRescheduleOverdue(ACCESS_KEY, mode);
     }
     function onDeferOverload() {
       toast('⚖️ Разгружаю день...');
       google.script.run.withSuccessHandler(r => {
-        loadDashboard(false);
+loadDashboard(false);
         toast((r && r.message) || 'День разгружен');
       }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiDeferOverload(ACCESS_KEY);
     }
@@ -2689,7 +2881,7 @@
       closeModal('tpl-modal-bg');
       toast('📋 Разворачиваю шаблон в «' + proj + '»...');
       google.script.run.withSuccessHandler(r => {
-        loadDashboard(false);
+loadDashboard(false);
         toast('✅ Создано задач из шаблона: ' + (r ? r.count : 0));
       }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiApplyTemplate(ACCESS_KEY, tplId, proj, stage);
     }
@@ -2924,23 +3116,34 @@
       }
 
       const cardColId = (Array.isArray(cols) && colIdx >= 0 && cols[colIdx]) ? cols[colIdx].id : (t.stage || 'todo');
+      const isHeader = String(t.title || '').trim().startsWith('* ');
+      const displayTitle = isHeader ? String(t.title || '').trim().slice(2) : t.title;
+      const isBulkSel = Boolean(STATE.bulkMode && STATE.bulkIds[t.id]);
+      const dlDay = t.deadline_iso ? String(t.deadline_iso).slice(0, 10) : '';
+      const dueDayStr = t.due_iso ? String(t.due_iso).slice(0, 10) : '';
+      const dlRisk = Boolean(dlDay && !isDone && ((dueDayStr && dueDayStr > dlDay) || dlDay < STATE.todayStr));
+      const dlChip = dlDay ? `<span class="m-item m-deadline ${dlRisk ? 'risk' : ''}" title="Жёсткий дедлайн">🎯 ${esc(dlDay.slice(5))}</span>` : '';
+      const lblChips = (t.labels_list || []).slice(0, 3).map(l => `<span class="m-item m-lbl">#${esc(l)}</span>`).join('');
       return `
-        <div class="card ${isDone ? 'done' : ''}" draggable="${isKanban ? 'true' : 'false'}"
+        <div class="card ${isDone ? 'done' : ''} ${isHeader ? 'is-header' : ''} ${isBulkSel ? 'bulk-selected' : ''}" draggable="${isKanban && !STATE.bulkMode ? 'true' : 'false'}"
              ondragstart="onCardDragStart(event,'${t.id}',this)"
              ondragend="onCardDragEnd(this)"
              ondragover="onCardDragOver(event,this)"
              ondragleave="onCardDragLeave(this)"
              ondrop="onCardDrop(event,'${t.id}','${escJs(cardColId)}',this)"
-             onclick="openTaskModal('${t.id}')">
-          <button class="check-circle ${esc(t.priority)} ${isDone ? 'checked' : ''}"
-                  onclick="onToggleTask('${t.id}', event)" title="Выполнить">${isDone ? '✓' : ''}</button>
+             onclick="${STATE.bulkMode ? `toggleBulkSelect('${t.id}', event)` : `openTaskModal('${t.id}')`}">
+          ${STATE.bulkMode
+            ? `<input type="checkbox" ${isBulkSel ? 'checked' : ''} style="width:18px;height:18px;margin-top:2px;accent-color:var(--accent);" onclick="event.stopPropagation();toggleBulkSelect('${t.id}')" />`
+            : (isHeader ? '' : `<button class="check-circle ${esc(t.priority)} ${isDone ? 'checked' : ''}" onclick="onToggleTask('${t.id}', event)" title="Выполнить">${isDone ? '✓' : ''}</button>`)}
           <div class="card-body">
-            <div class="card-title">${esc(t.title)}</div>
+            <div class="card-title">${esc(displayTitle)}</div>
             ${t.notes ? `<div class="card-desc">${esc(t.notes)}</div>` : ''}
             <div class="card-meta">
               ${fmtDueChip(t.due_iso, isDone, t.start_iso)}
+              ${dlChip}
               ${t.waiting_for ? `<span class="m-item m-wait">⏳ ${esc(t.waiting_for)}</span>` : ''}
               ${t.context ? `<span class="m-item m-ctx">${esc(t.context)}</span>` : ''}
+              ${lblChips}
               ${String(t.is_habit).toLowerCase() === 'true' ? `<span class="m-item m-habit">🔥 ${esc(t.streak || '0')}</span>` : ''}
               ${(STATE.staleIds || []).includes(t.id) ? `<span class="m-item m-stale" title="Не обновлялась >14 дней">🕸 >14д</span>` : ''}
               ${t.remind_at_iso && !isDone ? `<span class="m-item" title="Напоминание в Telegram">🔔 ${esc(t.remind_at_iso.slice(11, 16))}</span>` : ''}
@@ -2969,6 +3172,9 @@
             ${mobMoveHtml}
           </div>
           <div class="card-hover-act" onclick="event.stopPropagation()">
+            <button class="icon-btn" title="Быстро перенести срок" onclick="openReschedPop(event,'${t.id}')">📅</button>
+            <button class="icon-btn" title="Дублировать задачу со всеми подзадачами" onclick="duplicateTaskById('${t.id}')">📋</button>
+            <button class="icon-btn" title="Скопировать прямую ссылку на задачу" onclick="copyTaskDeepLink('${t.id}')">🔗</button>
             <button class="icon-btn" title="Открыть и редактировать" onclick="openTaskModal('${t.id}')">✏️</button>
           </div>
         </div>`;
@@ -3203,6 +3409,25 @@
       const colIds = new Set(cols.map(c => c.id));
       const firstId = cols[0].id;
 
+      const btnDoneProj = document.getElementById('btn-show-done');
+      if (btnDoneProj) {
+        btnDoneProj.style.display = (STATE.projectSlug && STATE.view === 'board') ? '' : 'none';
+        btnDoneProj.classList.toggle('active', Boolean(STATE.showProjectDone));
+      }
+      renderFavorites();
+      renderSavedFilters();
+
+      if (STATE.view === 'board' && STATE.layout === 'calendar') {
+        renderCalendarLayout(list);
+        return;
+      }
+
+      const groupBy = (document.getElementById('group-by') && document.getElementById('group-by').value) || 'stage';
+      if (STATE.view === 'board' && groupBy !== 'stage') {
+        renderDynamicGroupedView(list, groupBy, STATE.layout === 'board');
+        return;
+      }
+
       if (STATE.view === 'board' && STATE.layout === 'board') {
         const addColHtml = STATE.addingCol ? `
           <div class="add-col-wrap"><div class="inline-composer">
@@ -3254,7 +3479,7 @@
               <div class="col-cards">${items.map(t => renderCard(t, true, idx, cols)).join('')}</div>
               ${renderColComposer(c.id)}
             </div>`;
-        }).join('') + addColHtml + '</div>';
+        }).join('') + addColHtml + '</div>' + renderProjectCompletedHistoryHtml(projNames);
         return;
       }
 
@@ -3268,7 +3493,7 @@
             <div class="col-cards">${items.map(t => renderCard(t, false)).join('')}</div>
             <div style="margin-top:6px;">${renderColComposer(c.id)}</div>
           </div>`;
-        }).join('') + '</div>';
+        }).join('') + '</div>' + renderProjectCompletedHistoryHtml(projNames);
         return;
       }
 
@@ -3379,7 +3604,7 @@
         })
         .withFailureHandler(e => {
           toast('Ошибка архивации: ' + e.message);
-          loadDashboard(false);
+loadDashboard(false);
         })
         .apiArchiveAllCompleted(ACCESS_KEY, projArg);
     }
@@ -3847,7 +4072,640 @@
       document.querySelectorAll('.bottom-nav .bnav-btn[data-bnav]').forEach(b => b.classList.toggle('active', b.dataset.bnav === 'today'));
       fetchDaySchedule(STATE.selectedDate);
     }
+    /* ================= Todoist Power-User Suite ================= */
+
+    // 1. Favorites (⭐)
+    function isFavorite(kind, id) {
+      return (STATE.favorites || []).some(f => f.kind === kind && f.id === id);
+    }
+    function toggleFavorite(kind, id) {
+      let favs = Array.isArray(STATE.favorites) ? STATE.favorites.slice() : [];
+      if (isFavorite(kind, id)) favs = favs.filter(f => !(f.kind === kind && f.id === id));
+      else favs.push({ kind, id });
+      STATE.favorites = favs;
+      saveLocalCache(); renderProjectTree(); renderFavorites(); renderSavedFilters();
+      google.script.run.withFailureHandler(() => {}).apiSetFavorites(ACCESS_KEY, favs);
+    }
+    function renderFavorites() {
+      const sec = document.getElementById('favorites-section');
+      const box = document.getElementById('favorites-list');
+      if (!sec || !box) return;
+      const favs = STATE.favorites || [];
+      if (!favs.length) { sec.style.display = 'none'; box.innerHTML = ''; return; }
+      sec.style.display = '';
+      box.innerHTML = favs.map(f => {
+        if (f.kind === 'project') {
+          const p = STATE.projectsFull.find(x => x.slug === f.id);
+          if (!p) return '';
+          const cnt = STATE.tasks.filter(t => t.status !== 'done' && getProjectDescendantNames(p.slug).has(t.project)).length;
+          return `<button class="nav-btn ${STATE.projectSlug === p.slug ? 'active' : ''}" onclick="selectProject('${escJs(p.slug)}')"><span class="nav-left">⭐ ${esc(p.icon || '#')} ${esc(p.name)}</span><span class="cnt">${cnt || ''}</span></button>`;
+        }
+        if (f.kind === 'filter') {
+          const fl = (STATE.savedFilters || []).find(x => x.id === f.id);
+          if (!fl) return '';
+          return `<button class="nav-btn ${STATE.activeFilterId === fl.id ? 'active' : ''}" onclick="applySavedFilter('${escJs(fl.id)}')"><span class="nav-left">⭐ ${esc(fl.icon || '🔍')} ${esc(fl.name)}</span></button>`;
+        }
+        return '';
+      }).join('');
+    }
+
+    // 2. Saved Filters (🔍)
+    function renderSavedFilters() {
+      const box = document.getElementById('saved-filters-list');
+      if (!box) return;
+      const fls = STATE.savedFilters || [];
+      if (!fls.length) { box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);padding:2px 10px;">Нажми «💾 Фильтр» сверху</div>'; return; }
+      box.innerHTML = fls.map(f => `
+        <div class="proj-row">
+          <button class="nav-btn ${STATE.activeFilterId === f.id ? 'active' : ''}" onclick="applySavedFilter('${escJs(f.id)}')">
+            <span class="nav-left">${esc(f.icon || '🔍')} ${esc(f.name)}</span>
+          </button>
+          <span class="proj-act">
+            <button class="icon-btn" title="В Избранное" onclick="toggleFavorite('filter','${escJs(f.id)}')">${isFavorite('filter', f.id) ? '⭐' : '☆'}</button>
+            <button class="icon-btn" title="Удалить фильтр" onclick="deleteSavedFilter('${escJs(f.id)}')">×</button>
+          </span>
+        </div>`).join('');
+    }
+    function saveCurrentFilterPrompt() {
+      const name = prompt('Название фильтра (сохранит текущие проект, приоритет, горизонт, контекст и поиск):');
+      if (!name || !name.trim()) return;
+      const query = {
+        projectSlug: STATE.projectSlug || '',
+        tp: (document.getElementById('filter-tp') || {}).value || '',
+        pri: (document.getElementById('filter-pri') || {}).value || '',
+        rec: (document.getElementById('filter-rec') || {}).value || '',
+        ctx: (document.getElementById('filter-ctx') || {}).value || '',
+        q: (document.getElementById('search-input') || {}).value || '',
+        quick15: Boolean(STATE.quick15Only)
+      };
+      google.script.run.withSuccessHandler(saved => {
+        STATE.savedFilters = (STATE.savedFilters || []).filter(x => x.id !== saved.id).concat([saved]);
+        saveLocalCache(); renderSavedFilters(); toast('💾 Фильтр «' + saved.name + '» сохранён');
+      }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiSaveFilter(ACCESS_KEY, { name: name.trim(), icon: '🔍', query });
+    }
+    function applySavedFilter(id) {
+      const f = (STATE.savedFilters || []).find(x => x.id === id);
+      if (!f) return;
+      const q = f.query || {};
+      STATE.activeFilterId = id;
+      STATE.view = 'board';
+      STATE.projectSlug = q.projectSlug || '';
+      if (document.getElementById('filter-tp')) document.getElementById('filter-tp').value = q.tp || '';
+      if (document.getElementById('filter-pri')) document.getElementById('filter-pri').value = q.pri || '';
+      if (document.getElementById('filter-rec')) document.getElementById('filter-rec').value = q.rec || '';
+      if (document.getElementById('filter-ctx')) document.getElementById('filter-ctx').value = q.ctx || '';
+      if (document.getElementById('search-input')) document.getElementById('search-input').value = q.q || '';
+      STATE.quick15Only = Boolean(q.quick15);
+      toggleDrawer(false); renderProjectTree(); render();
+      toast('🔍 Фильтр: ' + f.name);
+    }
+    function deleteSavedFilter(id) {
+      STATE.savedFilters = (STATE.savedFilters || []).filter(x => x.id !== id);
+      if (STATE.activeFilterId === id) STATE.activeFilterId = '';
+      saveLocalCache(); renderSavedFilters(); renderFavorites();
+      google.script.run.withFailureHandler(() => {}).apiDeleteFilter(ACCESS_KEY, id);
+    }
+
+    // 3. Deep Links (#task=T-XXXX) + Duplicate Task + Quick Hover Reschedule
+    function copyTaskDeepLink(taskId) {
+      const url = (window.location.origin + window.location.pathname).replace(/\/$/, '') + '/#task=' + encodeURIComponent(taskId);
+      try { navigator.clipboard.writeText(url); toast('🔗 Ссылка на задачу скопирована'); }
+      catch (e) { prompt('Ссылка на задачу:', url); }
+    }
+    function tmCopyDeepLink() {
+      const id = document.getElementById('tm-id').value;
+      if (id) copyTaskDeepLink(id);
+    }
+    function checkDeepLinkHash() {
+      const m = String(window.location.hash || '').match(/^#task=([A-Za-z0-9_-]+)$/);
+      if (!m) return;
+      const t = STATE.tasks.find(x => x.id === m[1]);
+      if (t) openTaskModal(t.id);
+    }
+    window.addEventListener('hashchange', checkDeepLinkHash);
+
+    function duplicateTaskById(taskId) {
+      toast('📋 Дублирую задачу...');
+      google.script.run.withSuccessHandler(created => {
+        if (created && created.id) {
+          STATE.tasks.push(created);
+          saveLocalCache(); renderProjectTree(); render();
+          toast('📋 Задача продублирована (с подзадачами)');
+        }
+      }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiDuplicateTask(ACCESS_KEY, taskId);
+    }
+    function tmDuplicateTask() {
+      const id = document.getElementById('tm-id').value;
+      if (id) { closeModal('task-modal-bg'); duplicateTaskById(id); }
+    }
+    function openReschedPop(ev, taskId) {
+      ev.stopPropagation();
+      const pop = document.getElementById('resched-pop');
+      if (!pop) return;
+      pop.innerHTML = `
+        <div style="font-size:11px;color:var(--muted);padding:2px 4px;">Перенести срок:</div>
+        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','today')">☀️ Сегодня 18:00</button>
+        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','tomorrow')">🌅 Завтра 09:00</button>
+        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','nextmon')">📆 След. пн 10:00</button>
+        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','clear')">✕ Снять срок</button>`;
+      const r = ev.currentTarget.getBoundingClientRect();
+      pop.style.left = Math.min(window.innerWidth - 190, Math.max(8, r.left - 130)) + 'px';
+      pop.style.top = Math.min(window.innerHeight - 170, r.bottom + 4) + 'px';
+      pop.classList.add('open');
+    }
+    function quickReschedTask(taskId, mode) {
+      const pop = document.getElementById('resched-pop'); if (pop) pop.classList.remove('open');
+      const now = new Date();
+      let iso = '';
+      if (mode === 'today') iso = STATE.todayStr + 'T18:00:00' + STATE.tzOffset;
+      else if (mode === 'tomorrow') iso = toLocalIso(new Date(now.getTime() + 86400000)).slice(0, 10) + 'T09:00:00' + STATE.tzOffset;
+      else if (mode === 'nextmon') {
+        const d = new Date(now); d.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7));
+        iso = toLocalIso(d).slice(0, 10) + 'T10:00:00' + STATE.tzOffset;
+      }
+      const patch = { start_iso: iso, due_iso: iso, remind_at_iso: iso };
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (t) { Object.assign(t, patch); saveLocalCache(); render(); }
+      google.script.run.withSuccessHandler(u => { updateLocalTask(u); toast('📅 Срок обновлён'); })
+        .apiUpdateTaskMeta(ACCESS_KEY, taskId, patch);
+    }
+
+    // 4. Hard Deadline + Extra Reminders + Comments/Activity Log
+    function tmQuickDeadline(days) {
+      const el = document.getElementById('tm-deadline');
+      if (!el) return;
+      if (!days) { el.value = ''; tmSaveMeta(false); return; }
+      const d = new Date(STATE.todayStr + 'T12:00:00' + STATE.tzOffset);
+      d.setDate(d.getDate() + days);
+      el.value = toLocalIso(d).slice(0, 10);
+      tmSaveMeta(false);
+    }
+    function renderExtraRemindersUi(t) {
+      const box = document.getElementById('tm-extra-rems');
+      if (!box) return;
+      const list = Array.isArray(t.extra_reminders_list) ? t.extra_reminders_list : [];
+      box.innerHTML = list.map((iso, i) => `
+        <span class="nlp-chip">🔔 ${esc(String(iso).slice(5, 16).replace('T', ' '))}
+          <button style="background:none;border:none;color:inherit;cursor:pointer;padding:0 2px;" onclick="tmRemoveExtraReminder(${i})">×</button>
+        </span>`).join('');
+    }
+    function tmAddExtraReminder() {
+      const id = document.getElementById('tm-id').value;
+      const inp = document.getElementById('tm-extra-rem-inp');
+      if (!id || !inp || !inp.value) return toast('Выбери дату и время доп. напоминания');
+      const t = STATE.tasks.find(x => x.id === id);
+      if (!t) return;
+      const arr = (t.extra_reminders_list || []).slice();
+      arr.push(inp.value + ':00' + STATE.tzOffset);
+      t.extra_reminders_list = arr;
+      inp.value = '';
+      renderExtraRemindersUi(t);
+      google.script.run.withSuccessHandler(u => updateLocalTask(u)).apiUpdateTaskMeta(ACCESS_KEY, id, { extra_reminders: arr });
+    }
+    function tmRemoveExtraReminder(idx) {
+      const id = document.getElementById('tm-id').value;
+      const t = STATE.tasks.find(x => x.id === id);
+      if (!t) return;
+      const arr = (t.extra_reminders_list || []).slice();
+      arr.splice(idx, 1);
+      t.extra_reminders_list = arr;
+      renderExtraRemindersUi(t);
+      google.script.run.withSuccessHandler(u => updateLocalTask(u)).apiUpdateTaskMeta(ACCESS_KEY, id, { extra_reminders: arr });
+    }
+    function loadTaskComments(taskId) {
+      const box = document.getElementById('tm-comments');
+      if (!box || !taskId || String(taskId).startsWith('TMP-')) return;
+      box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">Загружаю историю...</div>';
+      google.script.run.withSuccessHandler(rows => {
+        STATE.commentsCache[taskId] = rows || [];
+        renderTaskCommentsUi(taskId);
+      }).withFailureHandler(() => { box.innerHTML = ''; }).apiGetTaskComments(ACCESS_KEY, taskId);
+    }
+    function renderTaskCommentsUi(taskId) {
+      const box = document.getElementById('tm-comments');
+      if (!box) return;
+      const rows = STATE.commentsCache[taskId] || [];
+      if (!rows.length) { box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">Пока нет комментариев и событий.</div>'; return; }
+      box.innerHTML = rows.map(c => `
+        <div class="cmt-item ${c.kind === 'activity' ? 'activity' : ''}">
+          <div class="cmt-meta">
+            <span>${c.kind === 'activity' ? '⚡ История' : '💬 Комментарий'} · ${esc(String(c.created_at || '').slice(5, 16).replace('T', ' '))}</span>
+            ${c.kind !== 'activity' ? `<button style="background:none;border:none;color:var(--muted);cursor:pointer;" onclick="tmDeleteComment('${escJs(taskId)}','${escJs(c.id)}')">×</button>` : ''}
+          </div>
+          <div style="white-space:pre-wrap;word-break:break-word;">${esc(c.body)}</div>
+        </div>`).join('');
+    }
+    function tmAddComment() {
+      const taskId = document.getElementById('tm-id').value;
+      const inp = document.getElementById('tm-new-comment');
+      if (!taskId || !inp || !inp.value.trim()) return;
+      const body = inp.value.trim();
+      inp.value = '';
+      google.script.run.withSuccessHandler(c => {
+        STATE.commentsCache[taskId] = [c].concat(STATE.commentsCache[taskId] || []);
+        renderTaskCommentsUi(taskId);
+      }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiAddTaskComment(ACCESS_KEY, taskId, body);
+    }
+    function tmDeleteComment(taskId, cid) {
+      STATE.commentsCache[taskId] = (STATE.commentsCache[taskId] || []).filter(x => x.id !== cid);
+      renderTaskCommentsUi(taskId);
+      google.script.run.withFailureHandler(() => {}).apiDeleteTaskComment(ACCESS_KEY, cid);
+    }
+
+    // 5. Dynamic Grouping (Priority / Due / Project) + Project Completed History Toggle
+    function toggleShowProjectDone() {
+      STATE.showProjectDone = !STATE.showProjectDone;
+      if (STATE.showProjectDone && !STATE.archiveLoaded) fetchArchive(true);
+      render();
+    }
+    function renderDynamicGroupedView(list, groupBy, asBoard) {
+      const container = document.getElementById('content');
+      const groups = [];
+      const addG = (id, title, items) => groups.push({ id, title, items });
+      if (groupBy === 'priority') {
+        [['P1','🔴 P1 — Срочно'],['P2','🟠 P2 — Важно'],['P3','🔵 P3 — Обычный'],['P4','⚪ P4 — Низкий']].forEach(([p, lbl]) => {
+          addG(p, lbl, list.filter(t => (t.priority || 'P3') === p));
+        });
+      } else if (groupBy === 'due') {
+        const tom = toLocalIso(new Date(Date.now() + 86400000)).slice(0, 10);
+        const wk = toLocalIso(new Date(Date.now() + 7 * 86400000)).slice(0, 10);
+        addG('overdue', '🔴 Просрочено', list.filter(t => t.status !== 'done' && t.due_iso && t.due_iso.slice(0,10) < STATE.todayStr));
+        addG('today', '☀️ Сегодня', list.filter(t => t.due_iso && t.due_iso.slice(0,10) === STATE.todayStr));
+        addG('tomorrow', '🌅 Завтра', list.filter(t => t.due_iso && t.due_iso.slice(0,10) === tom));
+        addG('week', '🗓 На неделе', list.filter(t => t.due_iso && t.due_iso.slice(0,10) > tom && t.due_iso.slice(0,10) <= wk));
+        addG('later', '📆 Позже', list.filter(t => t.due_iso && t.due_iso.slice(0,10) > wk));
+        addG('nodate', '📥 Без срока', list.filter(t => !t.due_iso));
+      } else if (groupBy === 'project') {
+        const map = {};
+        list.forEach(t => { const p = t.project || 'Inbox'; if (!map[p]) map[p] = []; map[p].push(t); });
+        Object.keys(map).sort((a,b) => a.localeCompare(b, 'ru')).forEach(p => addG(p, '📁 ' + p, map[p]));
+      }
+      if (asBoard) {
+        container.innerHTML = '<div class="kanban-wrap">' + groups.map(g => `
+          <div class="col">
+            <div class="col-hdr"><div class="col-title-wrap"><span class="col-title">${esc(g.title)}</span><span class="col-cnt">${g.items.length}</span></div></div>
+            <div class="col-cards">${g.items.map(t => renderCard(t, false)).join('') || '<div class="empty">Пусто</div>'}</div>
+          </div>`).join('') + '</div>';
+      } else {
+        container.innerHTML = '<div class="list-wrap">' + groups.map(g => `
+          <div>
+            <div class="list-sec-hdr"><span class="col-title">${esc(g.title)} <span class="col-cnt">${g.items.length}</span></span></div>
+            <div class="col-cards">${g.items.map(t => renderCard(t, false)).join('') || '<div class="empty">Пусто</div>'}</div>
+          </div>`).join('') + '</div>';
+      }
+    }
+
+    // 6. Calendar Grid Layout (3-Day / Week / Month) + Drag&Drop Scheduling
+    function setCalMode(m) { STATE.calMode = m; render(); }
+    function shiftCalAnchor(delta) {
+      const base = new Date((STATE.calAnchor || STATE.todayStr) + 'T12:00:00' + STATE.tzOffset);
+      if (STATE.calMode === 'month') base.setMonth(base.getMonth() + delta);
+      else if (STATE.calMode === '3day') base.setDate(base.getDate() + delta * 3);
+      else base.setDate(base.getDate() + delta * 7);
+      STATE.calAnchor = toLocalIso(base).slice(0, 10);
+      render();
+    }
+    function onCalDrop(ev, dateStr) {
+      ev.preventDefault();
+      ev.currentTarget.classList.remove('drag-over');
+      const taskId = ev.dataTransfer.getData('text/plain') || DRAG_TASK_ID;
+      if (!taskId) return;
+      const t = STATE.tasks.find(x => x.id === taskId);
+      const timePart = (t && t.due_iso && t.due_iso.length >= 16) ? t.due_iso.slice(11, 16) : '10:00';
+      const iso = dateStr + 'T' + timePart + ':00' + STATE.tzOffset;
+      const patch = { start_iso: iso, due_iso: iso, remind_at_iso: iso };
+      if (t) { Object.assign(t, patch); saveLocalCache(); render(); }
+      google.script.run.withSuccessHandler(u => { updateLocalTask(u); toast('🗓 Назначено на ' + dateStr); })
+        .apiUpdateTaskMeta(ACCESS_KEY, taskId, patch);
+    }
+    function renderCalendarLayout(list) {
+      const container = document.getElementById('content');
+      const anchor = new Date((STATE.calAnchor || STATE.todayStr) + 'T12:00:00' + STATE.tzOffset);
+      const days = [];
+      let gridClass = 'cols-7';
+      let titleLbl = '';
+      if (STATE.calMode === '3day') {
+        gridClass = 'cols-3';
+        for (let i = 0; i < 3; i++) { const d = new Date(anchor.getTime() + i * 86400000); days.push({ d, other: false }); }
+        titleLbl = days[0].d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ' — ' + days[2].d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+      } else if (STATE.calMode === 'month') {
+        const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1, 12);
+        const startOffset = (first.getDay() + 6) % 7;
+        for (let i = 0; i < 35; i++) {
+          const d = new Date(first.getTime() + (i - startOffset) * 86400000);
+          days.push({ d, other: d.getMonth() !== anchor.getMonth() });
+        }
+        titleLbl = anchor.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+      } else {
+        const monOffset = (anchor.getDay() + 6) % 7;
+        const mon = new Date(anchor.getTime() - monOffset * 86400000);
+        for (let i = 0; i < 7; i++) { const d = new Date(mon.getTime() + i * 86400000); days.push({ d, other: false }); }
+        titleLbl = days[0].d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ' — ' + days[6].d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+      }
+      const unsched = list.filter(t => t.status !== 'done' && !t.due_iso);
+      const cellsHtml = days.map(item => {
+        const isoDay = toLocalIso(item.d).slice(0, 10);
+        const isToday = isoDay === STATE.todayStr;
+        const dayItems = list.filter(t => {
+          const s = t.start_iso ? t.start_iso.slice(0, 10) : '';
+          const e = t.due_iso ? t.due_iso.slice(0, 10) : '';
+          if (s && e && s <= isoDay && e >= isoDay) return true;
+          return e === isoDay || (!e && s === isoDay);
+        });
+        const wd = item.d.toLocaleDateString('ru-RU', { weekday: 'short' });
+        return `
+          <div class="cal-cell ${isToday ? 'today' : ''} ${item.other ? 'other-month' : ''}"
+               ondragover="event.preventDefault();this.classList.add('drag-over')"
+               ondragleave="this.classList.remove('drag-over')"
+               ondrop="onCalDrop(event,'${isoDay}')">
+            <div class="cal-cell-hdr">
+              <span>${esc(wd)} ${item.d.getDate()}</span>
+              <button class="icon-btn" style="width:20px;height:20px;font-size:13px;" title="Добавить задачу на ${isoDay}" onclick="openQuickAddForDate('${isoDay}')">+</button>
+            </div>
+            ${dayItems.map(t => `<div class="cal-chip ${esc(t.priority)} ${t.status==='done'?'done':''}" draggable="true" ondragstart="onCardDragStart(event,'${t.id}',this)" onclick="openTaskModal('${t.id}')" title="${esc(t.title)}">${t.due_iso ? esc(t.due_iso.slice(11,16)) + ' ' : ''}${esc(t.title)}</div>`).join('')}
+          </div>`;
+      }).join('');
+      const unschedHtml = `
+        <div class="cal-unsched">
+          <div style="font-size:12.5px;font-weight:700;color:var(--text-2);">📥 Без даты (${unsched.length})</div>
+          <div style="font-size:11px;color:var(--muted);">Перетащи задачу на день в календаре</div>
+          ${unsched.map(t => `<div class="cal-chip ${esc(t.priority)}" draggable="true" ondragstart="onCardDragStart(event,'${t.id}',this)" onclick="openTaskModal('${t.id}')">${esc(t.title)}</div>`).join('') || '<div class="empty">Все задачи с датами!</div>'}
+        </div>`;
+      container.innerHTML = `
+        <div class="cal-toolbar">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn btn-sm" onclick="shiftCalAnchor(-1)">◀</button>
+            <button class="btn btn-sm btn-primary" onclick="STATE.calAnchor=STATE.todayStr;render()">Сегодня</button>
+            <button class="btn btn-sm" onclick="shiftCalAnchor(1)">▶</button>
+            <b style="margin-left:6px;text-transform:capitalize;">${esc(titleLbl)}</b>
+          </div>
+          <div class="seg">
+            <button class="${STATE.calMode==='3day'?'active':''}" onclick="setCalMode('3day')">3 дня</button>
+            <button class="${STATE.calMode==='week'?'active':''}" onclick="setCalMode('week')">Неделя</button>
+            <button class="${STATE.calMode==='month'?'active':''}" onclick="setCalMode('month')">Месяц</button>
+          </div>
+        </div>
+        <div class="cal-layout">
+          <div class="cal-grid ${gridClass}">${cellsHtml}</div>
+          ${unschedHtml}
+        </div>`;
+    }
+
+    // 7. Command Palette (Ctrl+K)
+    let CMD_IDX = 0, CMD_ITEMS = [];
+    function openCmdPalette() {
+      document.getElementById('cmd-modal-bg').classList.add('open');
+      const inp = document.getElementById('cmd-input');
+      inp.value = ''; CMD_IDX = 0; renderCmdList();
+      setTimeout(() => inp.focus(), 20);
+    }
+    function renderCmdList() {
+      const q = (document.getElementById('cmd-input').value || '').trim().toLowerCase();
+      const cmds = [
+        { label: '➕ Создать задачу (Quick Add)', tag: 'Q', fn: () => openQuickAdd() },
+        { label: '📅 Перейти: День / План', tag: 'Вид', fn: () => setView('today') },
+        { label: '🗂 Перейти: Канбан-доска', tag: 'Вид', fn: () => { setView('board'); setLayout('board'); } },
+        { label: '🗓 Перейти: Календарная сетка', tag: 'Вид', fn: () => { setView('board'); setLayout('calendar'); } },
+        { label: '📊 Продуктивность (Карма) и Импорт Todoist', tag: 'Статистика', fn: () => openKarmaModal() },
+        { label: '📦 Перейти: Архив', tag: 'Вид', fn: () => setView('archive') },
+        { label: '🧠 Перейти: База знаний', tag: 'Вид', fn: () => setView('kb') },
+        { label: '↻ Синхронизировать сейчас', tag: 'Действие', fn: () => loadDashboard(true) }
+      ];
+      STATE.projectsFull.forEach(p => cmds.push({ label: (p.icon || '📁') + ' Проект: ' + p.name, tag: 'Проект', fn: () => selectProject(p.slug) }));
+      (STATE.savedFilters || []).forEach(f => cmds.push({ label: (f.icon || '🔍') + ' Фильтр: ' + f.name, tag: 'Фильтр', fn: () => applySavedFilter(f.id) }));
+      STATE.tasks.filter(t => t.status !== 'done').slice(0, 60).forEach(t => cmds.push({ label: '📌 ' + t.title, tag: t.project || 'Inbox', fn: () => openTaskModal(t.id) }));
+      CMD_ITEMS = q ? cmds.filter(c => (c.label + ' ' + c.tag).toLowerCase().includes(q)).slice(0, 18) : cmds.slice(0, 14);
+      CMD_IDX = Math.min(CMD_IDX, Math.max(0, CMD_ITEMS.length - 1));
+      document.getElementById('cmd-list').innerHTML = CMD_ITEMS.map((c, i) => `
+        <button class="cmd-item ${i === CMD_IDX ? 'active' : ''}" onclick="runCmdItem(${i})">
+          <span>${esc(c.label)}</span><span class="cmd-tag">${esc(c.tag)}</span>
+        </button>`).join('') || '<div class="empty">Ничего не найдено</div>';
+    }
+    function runCmdItem(i) {
+      const item = CMD_ITEMS[i];
+      closeModal('cmd-modal-bg');
+      if (item && item.fn) item.fn();
+    }
+    function onCmdKeydown(e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); CMD_IDX = Math.min(CMD_ITEMS.length - 1, CMD_IDX + 1); renderCmdList(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); CMD_IDX = Math.max(0, CMD_IDX - 1); renderCmdList(); }
+      else if (e.key === 'Enter') { e.preventDefault(); runCmdItem(CMD_IDX); }
+    }
+
+    // 8. Bulk Multi-Select Actions
+    function toggleBulkMode(force) {
+      STATE.bulkMode = force !== undefined ? Boolean(force) : !STATE.bulkMode;
+      if (!STATE.bulkMode) STATE.bulkIds = {};
+      const btn = document.getElementById('btn-bulk-mode');
+      if (btn) btn.classList.toggle('active', STATE.bulkMode);
+      updateBulkBar(); render();
+    }
+    function toggleBulkSelect(id) {
+      if (STATE.bulkIds[id]) delete STATE.bulkIds[id];
+      else STATE.bulkIds[id] = true;
+      updateBulkBar(); render();
+    }
+    function updateBulkBar() {
+      const bar = document.getElementById('bulk-bar');
+      if (!bar) return;
+      const cnt = Object.keys(STATE.bulkIds).length;
+      bar.classList.toggle('open', STATE.bulkMode && cnt > 0);
+      const cEl = document.getElementById('bulk-cnt'); if (cEl) cEl.textContent = cnt + ' выбрано';
+      const pSel = document.getElementById('bulk-proj');
+      if (pSel && STATE.bulkMode) {
+        pSel.innerHTML = '<option value="">📁 Проект...</option>' + STATE.projectsFull.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+      }
+    }
+    function bulkAction(action, val) {
+      const ids = Object.keys(STATE.bulkIds);
+      if (!ids.length) return;
+      if (action === 'delete' && !confirm('Удалить выбранные задачи (' + ids.length + ')?')) return;
+      let payloadVal = val;
+      if (action === 'due' && val === 'today') payloadVal = STATE.todayStr + 'T18:00:00' + STATE.tzOffset;
+      else if (action === 'due' && val === 'tomorrow') payloadVal = toLocalIso(new Date(Date.now() + 86400000)).slice(0, 10) + 'T09:00:00' + STATE.tzOffset;
+      toast('⚡ Обновляю ' + ids.length + ' задач...');
+      google.script.run.withSuccessHandler(() => {
+        toggleBulkMode(false);
+loadDashboard(false);
+        toast('✅ Готово (' + ids.length + ')');
+      }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiBulkUpdateTasks(ACCESS_KEY, ids, action, payloadVal);
+    }
+
+    // 9. Productivity / Karma Stats + Todoist CSV Import & Export
+    function openKarmaModal() {
+      const st = STATE.productivityStats || { todayDone: 0, weekDone: 0, dailyGoal: 5, weeklyGoal: 25, last7Days: {}, byProject: {} };
+      const dPct = Math.min(100, Math.round(st.todayDone * 100 / Math.max(1, st.dailyGoal)));
+      const wPct = Math.min(100, Math.round(st.weekDone * 100 / Math.max(1, st.weeklyGoal)));
+      const days = Object.keys(st.last7Days || {});
+      const maxV = Math.max(1, ...days.map(k => st.last7Days[k] || 0));
+      const barsHtml = days.map(k => {
+        const v = st.last7Days[k] || 0;
+        const h = Math.round(v * 72 / maxV);
+        return `<div class="karma-bar-col"><span style="font-size:10.5px;color:var(--text-2);">${v || ''}</span><div class="karma-bar-fill" style="height:${Math.max(3,h)}px;"></div><span style="font-size:10px;color:var(--muted);">${esc(k.slice(5))}</span></div>`;
+      }).join('');
+      const projEntries = Object.entries(st.byProject || {}).slice(0, 6);
+      const projHtml = projEntries.map(([p, c]) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--border);"><span>📁 ${esc(p)}</span><b>${c}</b></div>`).join('') || '<div style="font-size:12px;color:var(--muted);">Пока нет закрытых задач за неделю</div>';
+      document.getElementById('karma-body').innerHTML = `
+        <div class="row">
+          <div style="background:var(--panel);padding:10px;border-radius:10px;border:1px solid var(--border);">
+            <div style="font-size:12px;color:var(--text-2);">Цель на сегодня</div>
+            <div style="font-size:20px;font-weight:700;margin:2px 0;">${st.todayDone} / ${st.dailyGoal}</div>
+            <div class="prog-bar"><div class="prog-fill" style="width:${dPct}%"></div></div>
+          </div>
+          <div style="background:var(--panel);padding:10px;border-radius:10px;border:1px solid var(--border);">
+            <div style="font-size:12px;color:var(--text-2);">Цель на неделю</div>
+            <div style="font-size:20px;font-weight:700;margin:2px 0;">${st.weekDone} / ${st.weeklyGoal}</div>
+            <div class="prog-bar"><div class="prog-fill" style="width:${wPct}%"></div></div>
+          </div>
+        </div>
+        <div style="background:var(--panel);padding:10px;border-radius:10px;border:1px solid var(--border);">
+          <div style="font-size:12px;color:var(--text-2);font-weight:600;">Закрыто за последние 7 дней</div>
+          <div class="karma-bars">${barsHtml}</div>
+        </div>
+        <div style="background:var(--panel);padding:10px;border-radius:10px;border:1px solid var(--border);">
+          <div style="font-size:12px;color:var(--text-2);font-weight:600;margin-bottom:4px;">Куда уходит время (по проектам за 7 дней)</div>
+          ${projHtml}
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--text-2);">Цели:</span>
+          <input id="karma-dg" type="number" min="1" max="50" value="${st.dailyGoal}" style="width:68px;" title="В день" />
+          <input id="karma-wg" type="number" min="1" max="300" value="${st.weeklyGoal}" style="width:74px;" title="В неделю" />
+          <button class="btn btn-sm" onclick="saveKarmaGoals()">Сохранить цели</button>
+        </div>`;
+      document.getElementById('karma-modal-bg').classList.add('open');
+    }
+    function saveKarmaGoals() {
+      const dg = Number(document.getElementById('karma-dg').value || 5);
+      const wg = Number(document.getElementById('karma-wg').value || 25);
+      google.script.run.withSuccessHandler(stats => {
+        STATE.productivityStats = stats; openKarmaModal(); toast('🎯 Цели обновлены');
+      }).apiSetProductivityGoals(ACCESS_KEY, dg, wg);
+    }
+    function downloadBlob_(content, filename, mime) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = filename; a.click();
+    }
+    function exportTasksJson() {
+      downloadBlob_(JSON.stringify({ exported_at: new Date().toISOString(), projects: STATE.projectsFull, tasks: STATE.tasks, filters: STATE.savedFilters }, null, 2), 'taskmind-backup-' + STATE.todayStr + '.json', 'application/json');
+      toast('💾 JSON-бэкап скачан');
+    }
+    function exportTasksCsv() {
+      const escCsv = s => '"' + String(s || '').replace(/"/g, '""') + '"';
+      const hdr = 'TYPE,CONTENT,DESCRIPTION,PRIORITY,DATE,PROJECT,STATUS';
+      const lines = STATE.tasks.map(t => ['task', t.title, t.notes, t.priority, t.due_iso, t.project, t.status].map(escCsv).join(','));
+      downloadBlob_('\uFEFF' + [hdr].concat(lines).join('\n'), 'taskmind-export-' + STATE.todayStr + '.csv', 'text/csv;charset=utf-8');
+      toast('📤 CSV выгружен');
+    }
+    function parseCsvRows_(text) {
+      const rows = []; let row = [], cur = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQ) {
+          if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQ = false;
+          else cur += ch;
+        } else {
+          if (ch === '"') inQ = true;
+          else if (ch === ',') { row.push(cur); cur = ''; }
+          else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); if (row.some(c => c !== '')) rows.push(row); row = []; cur = ''; }
+          else cur += ch;
+        }
+      }
+      if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+      return rows;
+    }
+    function onImportTodoistCsv(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rows = parseCsvRows_(String(reader.result || '').replace(/^\uFEFF/, ''));
+        if (rows.length < 2) return toast('Пустой CSV файл');
+        const hdr = rows[0].map(h => h.trim().toUpperCase());
+        const iType = hdr.indexOf('TYPE'), iCont = hdr.indexOf('CONTENT'), iDesc = hdr.indexOf('DESCRIPTION'), iPri = hdr.indexOf('PRIORITY'), iDate = hdr.indexOf('DATE'), iInd = hdr.indexOf('INDENT');
+        const projName = file.name.replace(/\.csv$/i, '').replace(/[_-]+/g, ' ').trim() || 'Inbox';
+        const items = [];
+        for (let r = 1; r < rows.length; r++) {
+          const cols = rows[r];
+          const tp = iType >= 0 ? String(cols[iType] || '').trim().toLowerCase() : 'task';
+          if (tp !== 'task') continue;
+          const content = String(cols[iCont >= 0 ? iCont : 1] || '').trim();
+          if (!content) continue;
+          const indent = iInd >= 0 ? Number(cols[iInd] || 1) : 1;
+          if (indent > 1 && items.length > 0) {
+            items[items.length - 1].subtasks.push({ id: 's' + r, text: content, done: false });
+            continue;
+          }
+          const rawPri = iPri >= 0 ? Number(cols[iPri] || 4) : 4;
+          const pri = rawPri === 1 ? 'P1' : rawPri === 2 ? 'P2' : rawPri === 3 ? 'P3' : 'P4';
+          const rawDate = iDate >= 0 ? String(cols[iDate] || '').trim() : '';
+          const dm = rawDate.match(/^(\d{4}-\d{2}-\d{2})/);
+          items.push({
+            title: content,
+            notes: iDesc >= 0 ? String(cols[iDesc] || '').trim() : '',
+            priority: pri,
+            project: projName,
+            due_iso: dm ? (dm[1] + 'T10:00:00' + STATE.tzOffset) : '',
+            subtasks: []
+          });
+        }
+        if (!items.length) return toast('Задачи в CSV не найдены');
+        const stEl = document.getElementById('import-status');
+        if (stEl) stEl.textContent = 'Импортирую ' + items.length + ' задач из Todoist...';
+        google.script.run.withSuccessHandler(res => {
+          if (stEl) stEl.textContent = '✅ Импортировано задач: ' + (res.imported || items.length) + ' в проект «' + projName + '»';
+loadDashboard(false);
+          toast('📥 Импортировано ' + (res.imported || items.length) + ' задач из Todoist');
+        }).withFailureHandler(e => { if (stEl) stEl.textContent = 'Ошибка: ' + e.message; }).apiImportTasksBatch(ACCESS_KEY, items);
+      };
+      reader.readAsText(file, 'utf-8');
+      input.value = '';
+    }
+
+    // 10. Drag&Drop Reorder Subtasks inside Task Modal
+    let DRAG_SUB_ID = '';
+    function onSubDragStart(ev, subId) { DRAG_SUB_ID = subId; ev.dataTransfer.setData('text/plain', subId); }
+    function onSubDragOver(ev, el) { if (!DRAG_SUB_ID) return; ev.preventDefault(); el.classList.add('sub-drag-over'); }
+    function onSubDragLeave(el) { el.classList.remove('sub-drag-over'); }
+    function onSubDrop(ev, targetSubId, el) {
+      ev.preventDefault(); el.classList.remove('sub-drag-over');
+      const srcId = DRAG_SUB_ID; DRAG_SUB_ID = '';
+      if (!srcId || srcId === targetSubId) return;
+      const taskId = document.getElementById('tm-id').value;
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t || !Array.isArray(t.subtasks_list)) return;
+      const subs = t.subtasks_list.slice();
+      const from = subs.findIndex(x => x.id === srcId), to = subs.findIndex(x => x.id === targetSubId);
+      if (from < 0 || to < 0) return;
+      const [moved] = subs.splice(from, 1);
+      subs.splice(to, 0, moved);
+      t.subtasks_list = subs;
+      fillTaskModal(t);
+      google.script.run.withSuccessHandler(u => { if (u) updateLocalTask(u); }).apiReorderSubtasks(ACCESS_KEY, taskId, subs.map(x => x.id));
+    }
+
+    function renderProjectCompletedHistoryHtml(projNames) {
+      if (!STATE.showProjectDone || !STATE.projectSlug || !projNames) return '';
+      const archItems = (STATE.archiveTasks || []).filter(t => projNames.has(t.project));
+      const doneItems = STATE.tasks.filter(t => t.status === 'done' && projNames.has(t.project));
+      const combined = doneItems.concat(archItems);
+      return `
+        <div style="margin-top:18px;padding:12px;background:var(--panel);border:1px solid var(--border);border-radius:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <b>✅ История выполненных в этом проекте (${combined.length})</b>
+            <button class="btn btn-sm btn-ghost" onclick="toggleShowProjectDone()">Скрыть</button>
+          </div>
+          ${combined.length ? combined.slice(0, 40).map(t => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--text-2);">
+              <span style="text-decoration:line-through;">${esc(t.title)}</span>
+              <span style="font-size:11px;color:var(--muted);white-space:nowrap;">${esc(String(t.archived_at || t.updated_at || '').slice(0, 10))}</span>
+            </div>`).join('') : '<div class="empty">Выполненных задач в этом проекте пока нет</div>'}
+        </div>`;
+    }
+
     loadDashboard(false);
+    setTimeout(checkDeepLinkHash, 600);
   </script>
 
 </body>
