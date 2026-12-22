@@ -932,7 +932,10 @@
             <div id="tm-stage-pills" class="tm-stage-pills"></div>
           </div>
           <div>
-            <span class="attr-lbl">Описание</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+              <span class="attr-lbl" style="margin:0;">Описание / черновик конспекта</span>
+              <button id="btn-to-note" class="btn btn-sm" onclick="tmStructurizeToNote()" title="Gemini структурирует заметку → создаст Google Doc в папке Конспекты + добавит в Базу знаний и NotebookLM">📝 В конспект (AI + NotebookLM)</button>
+            </div>
             <textarea id="tm-notes" class="tm-notes auto-grow" rows="2" placeholder="Добавьте заметки, ссылки или детали..." oninput="autoGrow(this)" onchange="tmSaveMeta()"></textarea>
           </div>
           <div id="tm-att-zone" class="att-zone"
@@ -5049,6 +5052,32 @@ loadDashboard(false);
     updateOfflineUi();
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    function tmStructurizeToNote() {
+      const id = document.getElementById('tm-id').value;
+      if (!id || String(id).startsWith('TMP-')) return toast('⏳ Сначала дождись сохранения задачи');
+      const btn = document.getElementById('btn-to-note');
+      if (btn) { btn.disabled = true; btn.textContent = '✨ Структурирую...'; }
+      toast('✨ Gemini создаёт конспект в Google Docs + NotebookLM...');
+      google.script.run.withSuccessHandler(res => {
+        if (btn) { btn.disabled = false; btn.textContent = '📝 В конспект (AI + NotebookLM)'; }
+        if (res && res.task) updateLocalTask(res.task);
+        if (res && res.kbRecord) {
+          STATE.knowledgeBase = [res.kbRecord].concat((STATE.knowledgeBase || []).filter(x => x.id !== res.kbRecord.id));
+          saveLocalCache(); render();
+        }
+        const actions = (res && res.structured && Array.isArray(res.structured.action_items)) ? res.structured.action_items : [];
+        toast('✅ Конспект сохранён в Google Docs, БЗ и NotebookLM!');
+        if (actions.length && confirm('📝 Конспект готов и добавлен в NotebookLM!\n\nНайдены договорённости/задачи (' + actions.length + '):\n' + actions.map(a => '• ' + a.title).join('\n') + '\n\nДобавить их как подзадачи в эту карточку?')) {
+          actions.forEach(a => {
+            if (a && a.title) google.script.run.withSuccessHandler(u => updateLocalTask(u)).apiAddSubtask(ACCESS_KEY, id, a.title);
+          });
+        }
+      }).withFailureHandler(e => {
+        if (btn) { btn.disabled = false; btn.textContent = '📝 В конспект (AI + NotebookLM)'; }
+        toast('Ошибка создания конспекта: ' + e.message);
+      }).apiStructurizeTaskToNote(ACCESS_KEY, id);
     }
 
     setTimeout(checkDeepLinkHash, 600);
