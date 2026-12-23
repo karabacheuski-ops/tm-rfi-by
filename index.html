@@ -1405,6 +1405,10 @@
                   tmShowAuthGate('Сессия истекла или доступ запрещён. Войди через Google снова.');
                   throw new Error('Unauthorized');
                 }
+                const ct = (r.headers.get('content-type') || '').toLowerCase();
+                if (ct.includes('text/html')) {
+                  throw new Error('🛡️ Защита хостинга (WebShield) заблокировала запрос с этого IP/VPN. Отключи VPN или открой rfi.by/tm-api-9x7k/?action=health в браузере и нажми F5.');
+                }
                 return r.json();
               })
               .then(function (j) {
@@ -2285,6 +2289,8 @@
           } else if (res && res.reloaded) {
             loadDashboard();
           }
+        }).withFailureHandler(e => {
+          toast('⚠️ Не удалось перенести повтор: ' + (e && e.message ? e.message : 'ошибка сети'));
         }).apiToggleTask(ACCESS_KEY, id);
         return;
       }
@@ -2307,13 +2313,26 @@
       const isDoneCol = col ? Boolean(col.is_done) : (colId === 'done');
       const isMuted = isMutedCol(col);
       if (t.stage === colId && t.status === (isDoneCol ? 'done' : 'open') && (!isMuted || !t.remind_at_iso)) return;
-      t.stage = colId; t.status = isDoneCol ? 'done' : 'open';
-      if (isMuted) { t.remind_at_iso = ''; t.reminded = 'true'; }
-      saveLocalCache(); renderProjectTree(); render();
-      if (isMuted) toast('🔕 Напоминания выключены (' + (col ? col.title : colId) + ')');
+      const isRecurringToDone = isDoneCol && t.status !== 'done' && t.recurrence && t.recurrence !== 'none';
+      const prevStage = t.stage, prevStatus = t.status, prevRem = t.remind_at_iso;
+      if (!isRecurringToDone) {
+        t.stage = colId; t.status = isDoneCol ? 'done' : 'open';
+        if (isMuted) { t.remind_at_iso = ''; t.reminded = 'true'; }
+        saveLocalCache(); renderProjectTree(); render();
+        if (isMuted) toast('🔕 Напоминания выключены (' + (col ? col.title : colId) + ')');
+      } else {
+        toast('🔁 Регулярная задача: переношу цикл в той же колонке...');
+      }
       google.script.run.withSuccessHandler(res => {
-        if (res && res.reloaded) { loadDashboard(); toast('🔁 Завершено + создан повтор'); }
+        if (res && res.rolledOver && res.updated) {
+          updateLocalTask(res.updated);
+          toast('🔁 Готово! Следующий цикл: ' + (res.updated.due_iso ? fmtDue(res.updated.due_iso).text : 'обновлено'));
+        } else if (res && res.reloaded) { loadDashboard(); toast('🔁 Завершено + создан повтор'); }
         else updateLocalTask(res ? res.updated : null);
+      }).withFailureHandler(e => {
+        t.stage = prevStage; t.status = prevStatus; t.remind_at_iso = prevRem;
+        saveLocalCache(); renderProjectTree(); render();
+        toast('⚠️ Ошибка переноса: ' + (e && e.message ? e.message : 'ошибка сети'));
       }).apiMoveStage(ACCESS_KEY, id, colId, isDoneCol, isMuted);
     }
     function toggleCardSubs(id, ev) {
