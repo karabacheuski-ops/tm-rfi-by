@@ -672,7 +672,44 @@
     .card.is-blocked { opacity: 0.62; border-style: dashed; }
     .offline-bar { display: none; background: #92400e; color: #fef3c7; text-align: center; font-size: 12px; padding: 5px 10px; font-weight: 600; }
     .offline-bar.show { display: block; }
+    /* Hourly Timeblocking Timeline (TickTick / Akiflow / Sunsama craft) */
+    .tl-shell { display: grid; grid-template-columns: 1fr 248px; gap: 14px; align-items: start; }
+    .tl-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+    .tl-bar-grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tl-grid-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .tl-head { display: grid; border-bottom: 1px solid var(--border); background: var(--sidebar); }
+    .tl-head-cell { padding: 9px 10px; font-size: 12.5px; font-weight: 600; border-left: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-variant-numeric: tabular-nums; }
+    .tl-head-cell.today { color: var(--accent); background: rgba(222,76,74,0.06); }
+    .tl-scroll { max-height: 74vh; overflow-y: auto; position: relative; }
+    .tl-body { display: grid; position: relative; height: 960px; /* 16h (07:00-23:00) * 60px */ }
+    .tl-gutter { position: relative; background: var(--sidebar); border-right: 1px solid var(--border); }
+    .tl-hour-lbl { position: absolute; left: 0; right: 6px; text-align: right; font-size: 11px; color: var(--muted); transform: translateY(-7px); font-variant-numeric: tabular-nums; pointer-events: none; }
+    .tl-col { position: relative; border-left: 1px solid var(--border); background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 29px, rgba(255,255,255,0.03) 29px, rgba(255,255,255,0.03) 30px, transparent 30px, transparent 59px, var(--border) 59px, var(--border) 60px); }
+    .tl-col.drag-over { background-color: rgba(222,76,74,0.08); }
+    .tl-frame { position: absolute; left: 3px; right: 3px; border-radius: 8px; background: rgba(99,102,241,0.07); border: 1px dashed rgba(99,102,241,0.28); pointer-events: none; padding: 3px 6px; font-size: 10.5px; color: var(--muted); z-index: 1; }
+    .tl-now-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); z-index: 25; pointer-events: none; }
+    .tl-now-pill { position: absolute; left: -46px; top: -9px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+    .tl-block { position: absolute; border-radius: 8px; padding: 4px 7px; font-size: 12px; line-height: 1.25; overflow: hidden; cursor: grab; z-index: 10; transition: box-shadow .15s, z-index .1s; border: 1px dashed var(--border-strong); border-left: 3px solid var(--p3); background: var(--card); user-select: none; }
+    .tl-block:hover { z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+    .tl-block.P1 { border-left-color: var(--p1); }
+    .tl-block.P2 { border-left-color: var(--p2); }
+    .tl-block.P4 { border-left-color: var(--muted); }
+    .tl-block.is-fixed { border-style: solid; border-color: rgba(255,255,255,0.18); border-left-width: 4px; background: var(--elevated); }
+    .tl-block.done { opacity: .48; text-decoration: line-through; }
+    .tl-block-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tl-block-meta { font-size: 10.5px; color: var(--text-2); font-variant-numeric: tabular-nums; display: flex; gap: 5px; align-items: center; margin-top: 2px; }
+    .tl-resize { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; cursor: ns-resize; display: flex; align-items: center; justify-content: center; }
+    .tl-resize::after { content: ''; width: 26px; height: 3px; border-radius: 99px; background: var(--muted); opacity: 0; transition: opacity .15s; }
+    .tl-block:hover .tl-resize::after { opacity: 0.7; }
+    .tl-drag-badge { position: fixed; z-index: 9999; display: none; pointer-events: none; background: var(--accent); color: #fff; padding: 4px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+    .tl-side { background: var(--sidebar); border: 1px solid var(--border); border-radius: 12px; padding: 10px; max-height: 78vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .tl-side-item { padding: 7px 8px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--p3); font-size: 12px; cursor: grab; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .tl-side-item.P1 { border-left-color: var(--p1); }
+    .tl-side-item.P2 { border-left-color: var(--p2); }
+    .pomo-time, .cnt, .col-cnt { font-variant-numeric: tabular-nums; }
     @media (max-width: 860px) {
+      .tl-shell { grid-template-columns: 1fr; }
+      .tl-block { min-height: 40px !important; }
       .matrix-grid { grid-template-columns: 1fr; }
       .cal-layout { grid-template-columns: 1fr; }
       .cal-grid.cols-7 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -822,6 +859,7 @@
             <button id="lay-board" class="active" onclick="setLayout('board')">🗂 Доска</button>
             <button id="lay-list" onclick="setLayout('list')">☰ Список</button>
             <button id="lay-calendar" onclick="setLayout('calendar')">🗓 Календарь</button>
+            <button id="lay-timeline" onclick="setLayout('timeline')">⏱ Таймлайн</button>
             <button id="lay-matrix" onclick="setLayout('matrix')">⊞ Матрица</button>
           </div>
           <button class="btn btn-sm btn-primary" onclick="showNextBestTask()" title="Taskwarrior Urgency: выбрать главную задачу прямо сейчас">🎯 Что сейчас?</button>
@@ -1068,7 +1106,20 @@
               </select>
             </div>
           </div>
-          <div><span class="attr-lbl">Длительность (мин)</span><input id="tm-dur" type="number" min="5" max="480" style="width:100%" onchange="tmSaveMeta(false)" /></div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+              <span class="attr-lbl" style="margin:0;">⏱ План / Факт (мин)</span>
+              <span id="tm-actual-badge" style="font-size:11px;color:var(--ok);font-variant-numeric:tabular-nums;"></span>
+            </div>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <input id="tm-dur" type="number" min="5" max="480" style="flex:1;" onchange="tmSaveMeta(false)" title="Плановая длительность (мин)" />
+              <button class="btn btn-sm" onclick="tmQuickLogActual(15)" title="Записать +15 мин фактического времени">+15м</button>
+              <button class="btn btn-sm" onclick="tmQuickLogActual(30)" title="Записать +30 мин фактического времени">+30м</button>
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-2);cursor:pointer;">
+            <input id="tm-fixed" type="checkbox" style="width:15px;height:15px;min-height:15px;accent-color:var(--accent);" onchange="tmSaveMeta(false)" /> 🔒 Жёсткий слот (не сдвигать при форс-мажоре)
+          </label>
           <div class="row">
             <div><span class="attr-lbl">⏳ Жду ответа от</span><input id="tm-waiting" placeholder="Имя / коллега" style="width:100%" onchange="tmSaveMeta(false)" /></div>
             <div><span class="attr-lbl">🏷 Контекст</span>
@@ -1214,6 +1265,46 @@
     <button class="icon-btn" onclick="pomoReset()" title="Сброс">✕</button>
   </div>
 
+  <!-- Ideal Week Blueprint Modal (Morgen Frames & Routines) -->
+  <div id="bp-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('bp-modal-bg')">
+    <div class="sm-modal" style="max-width:580px;max-height:88dvh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>📐 Скелет идеальной недели</h3>
+        <button class="icon-btn" onclick="closeModal('bp-modal-bg')">✕</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-2);">Фреймы (зоны фокуса) рисуются на фоне таймлайна, а Якоря (обед, спорт, планёрки) раскладываются в задачи без дублей.</div>
+      <div id="bp-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:7px;">
+        <b style="font-size:12.5px;">+ Добавить блок в скелет недели</b>
+        <div class="row">
+          <input id="bp-title" placeholder="Например: Глубокий фокус / Обед / Спорт" style="flex:2;" />
+          <select id="bp-kind" style="flex:1;">
+            <option value="frame">📐 Фрейм (фон таймлайна)</option>
+            <option value="anchor">🔒 Якорь (жёсткий блок)</option>
+          </select>
+        </div>
+        <div class="row">
+          <input id="bp-start" type="time" value="09:00" />
+          <input id="bp-dur" type="number" min="15" max="300" value="90" placeholder="Мин" />
+          <select id="bp-days">
+            <option value="1,2,3,4,5">Пн–Пт</option>
+            <option value="1,2,3,4,5,6,0">Каждый день</option>
+            <option value="1,3,5">Пн / Ср / Пт</option>
+            <option value="2,4">Вт / Чт</option>
+            <option value="6,0">Выходные</option>
+          </select>
+          <button class="btn btn-sm btn-primary" onclick="addBlueprintBlock()">Добавить</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--border);">
+        <button class="btn btn-sm btn-primary" onclick="applyWeekBlueprint(7)">📐 Применить якоря на 7 дней</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Time Badge during Timeline Drag/Resize -->
+  <div id="tl-drag-badge" class="tl-drag-badge"></div>
+
   <!-- Sunsama Daily Planning & Shutdown Ritual Modal -->
   <div id="ritual-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('ritual-modal-bg')">
     <div class="sm-modal" style="max-width:580px;max-height:88dvh;overflow-y:auto;">
@@ -1222,6 +1313,7 @@
         <div style="display:flex;gap:5px;align-items:center;">
           <button class="btn btn-sm" onclick="openRitualModal('morning')">☀️ Утро</button>
           <button class="btn btn-sm" onclick="openRitualModal('shutdown')">🌙 Закрытие</button>
+          <button class="btn btn-sm" onclick="openRitualModal('weekly')">📅 Неделя</button>
           <button class="icon-btn" onclick="closeModal('ritual-modal-bg')">✕</button>
         </div>
       </div>
@@ -1458,6 +1550,7 @@
       kbLinkEditorOpen: false, quick15Only: false, staleOnly: false, editingSubKey: '',
       archiveTasks: [], archiveCount: 0, archiveLoaded: false, archiveLoading: false,
       attachments: [], savedFilters: [], favorites: [], productivityStats: null,
+      weekBlueprint: [], tlMode: '3day', tlAnchor: '',
       activeFilterId: '', showProjectDone: false, bulkMode: false, bulkIds: {},
       calMode: 'week', calAnchor: '', commentsCache: {}
     };
@@ -1554,7 +1647,7 @@
       if (e.key === 'Escape') {
         closeModal('task-modal-bg'); closeModal('qa-modal-bg'); closeModal('proj-modal-bg');
         closeModal('kb-modal-bg'); closeModal('tpl-modal-bg'); closeModal('cmd-modal-bg'); closeModal('karma-modal-bg');
-        closeModal('ritual-modal-bg'); closeModal('next-modal-bg');
+        closeModal('ritual-modal-bg'); closeModal('next-modal-bg'); closeModal('bp-modal-bg');
         const rp = document.getElementById('resched-pop'); if (rp) rp.classList.remove('open');
         toggleDrawer(false);
         if (STATE.bulkMode) toggleBulkMode(false);
@@ -1567,7 +1660,7 @@
       else if (e.key === '/') { e.preventDefault(); document.getElementById('search-input').focus(); }
       else if ((e.key === 'v' || e.key === 'V' || e.key === 'м' || e.key === 'М') && STATE.view === 'board') {
         e.preventDefault();
-        const order = ['board', 'list', 'calendar', 'matrix'];
+        const order = ['board', 'list', 'calendar', 'timeline', 'matrix'];
         setLayout(order[(order.indexOf(STATE.layout) + 1) % order.length]);
       }
     });
@@ -1865,6 +1958,7 @@
           STATE.templates = data.templates || STATE.templates || [];
           STATE.savedFilters = data.savedFilters || STATE.savedFilters || [];
           STATE.favorites = data.favorites || STATE.favorites || [];
+          STATE.weekBlueprint = data.weekBlueprint || STATE.weekBlueprint || [];
           STATE.productivityStats = data.productivityStats || STATE.productivityStats || null;
           STATE.todayCapacity = data.todayCapacity || null;
           STATE.staleIds = data.staleIds || [];
@@ -1948,6 +2042,7 @@
       const lb = document.getElementById('lay-board'); if (lb) lb.classList.toggle('active', l === 'board');
       const ll = document.getElementById('lay-list'); if (ll) ll.classList.toggle('active', l === 'list');
       const lc = document.getElementById('lay-calendar'); if (lc) lc.classList.toggle('active', l === 'calendar');
+      const lt = document.getElementById('lay-timeline'); if (lt) lt.classList.toggle('active', l === 'timeline');
       const lm = document.getElementById('lay-matrix'); if (lm) lm.classList.toggle('active', l === 'matrix');
       render();
     }
@@ -2413,6 +2508,10 @@
       document.getElementById('tm-priority').value = t.priority || 'P3';
       document.getElementById('tm-tp').value = t.time_priority || '';
       document.getElementById('tm-dur').value = t.duration_min || 30;
+      const actEl = document.getElementById('tm-actual-badge');
+      if (actEl) actEl.textContent = Number(t.actual_min || 0) > 0 ? ('Факт: ' + t.actual_min + 'м / План: ' + (t.duration_min || 30) + 'м') : 'Факт: 0м';
+      const fxEl = document.getElementById('tm-fixed');
+      if (fxEl) fxEl.checked = String(t.is_fixed).toLowerCase() === 'true';
       const tw = document.getElementById('tm-waiting'); if (tw) tw.value = t.waiting_for || '';
       const tc = document.getElementById('tm-context'); if (tc) tc.value = t.context || '';
       const th = document.getElementById('tm-habit'); if (th) th.checked = String(t.is_habit).toLowerCase() === 'true';
@@ -2728,6 +2827,7 @@
         priority: document.getElementById('tm-priority').value,
         time_priority: document.getElementById('tm-tp').value,
         duration_min: Number(document.getElementById('tm-dur').value || 30),
+        is_fixed: Boolean(document.getElementById('tm-fixed') && document.getElementById('tm-fixed').checked),
         recurrence: recVal,
         waiting_for: (document.getElementById('tm-waiting') && document.getElementById('tm-waiting').value.trim()) || '',
         context: (document.getElementById('tm-context') && document.getElementById('tm-context').value) || '',
@@ -2880,7 +2980,15 @@
         POMO.seconds--;
         if (POMO.seconds <= 0) {
           clearInterval(POMO.timer); POMO.running = false; POMO.seconds = 0;
-          pomoBeep_(); toast('🍅 Фокус-сессия завершена! Отличная работа.');
+          pomoBeep_();
+          const activeId = (document.getElementById('tm-id') || {}).value || '';
+          const loggedMin = Math.max(1, Math.round((POMO.initialSeconds || 1500) / 60));
+          if (activeId && !String(activeId).startsWith('TMP-')) {
+            google.script.run.withSuccessHandler(u => { if (u) updateLocalTask(u); }).apiLogFocusMinutes(ACCESS_KEY, activeId, loggedMin);
+            toast('🍅 Фокус завершён! +' + loggedMin + 'м записано в Факт.');
+          } else {
+            toast('🍅 Фокус-сессия завершена! Отличная работа.');
+          }
         }
         pomoRender();
       }, 1000);
@@ -3514,6 +3622,10 @@ loadDashboard(false);
 
       if (STATE.view === 'board' && STATE.layout === 'calendar') {
         renderCalendarLayout(list);
+        return;
+      }
+      if (STATE.view === 'board' && STATE.layout === 'timeline') {
+        renderHourlyTimelineView(list);
         return;
       }
       if (STATE.view === 'board' && STATE.layout === 'matrix') {
@@ -5008,13 +5120,50 @@ loadDashboard(false);
     // A5. Sunsama Daily Planning & Shutdown Ritual
     function openRitualModal(mode) {
       const isShut = mode === 'shutdown';
-      document.getElementById('ritual-title').textContent = isShut ? '🌙 Закрытие дня (Sunsama Shutdown)' : '☀️ Утренний ритуал планирования (Sunsama)';
+      const isWeekly = mode === 'weekly';
+      document.getElementById('ritual-title').textContent = isWeekly
+        ? '📅 Недельный обзор (План vs Факт)'
+        : (isShut ? '🌙 Закрытие дня (Sunsama Shutdown)' : '☀️ Утренний ритуал планирования (Sunsama)');
       const body = document.getElementById('ritual-body');
       const open = STATE.tasks.filter(t => t.status !== 'done' && !t.waiting_for && !isTaskInMutedCol(t) && String(t.is_habit).toLowerCase() !== 'true');
       const overdue = open.filter(t => t.due_iso && t.due_iso.slice(0, 10) < STATE.todayStr);
       const todayList = open.filter(t => t.due_iso && t.due_iso.slice(0, 10) === STATE.todayStr);
       const doneToday = STATE.tasks.filter(t => t.status === 'done' && String(t.updated_at || '').startsWith(STATE.todayStr));
       const plannedMin = todayList.reduce((acc, t) => acc + Number(t.duration_min || 30), 0);
+
+      if (isWeekly) {
+        const tracked = STATE.tasks.filter(t => Number(t.actual_min || 0) > 0 && Number(t.duration_min || 0) > 0);
+        const sumPlan = tracked.reduce((a, t) => a + Number(t.duration_min || 30), 0);
+        const sumFact = tracked.reduce((a, t) => a + Number(t.actual_min || 0), 0);
+        const ratio = sumPlan > 0 ? (sumFact / sumPlan) : 0;
+        const ratioText = sumPlan > 0
+          ? (ratio.toFixed(2) + '× (' + (ratio > 1.1 ? ('недооценка +' + Math.round((ratio - 1) * 100) + '%') : (ratio < 0.9 ? 'запас по времени' : 'в яблочко!')) + ')')
+          : 'Пока нет замеров (нажимай 🍅 Старт или +15м в задачах)';
+        const outliers = tracked.slice().sort((a, b) => Math.abs(Number(b.actual_min) - Number(b.duration_min)) - Math.abs(Number(a.actual_min) - Number(a.duration_min))).slice(0, 3);
+        const staleCnt = (STATE.staleIds || []).length;
+        body.innerHTML = `
+          <div style="background:var(--panel);padding:12px;border-radius:10px;border:1px solid var(--border);">
+            <b>1. Точность оценок (План vs Факт)</b>
+            <div style="font-size:15px;font-weight:700;margin:4px 0;font-variant-numeric:tabular-nums;">${esc(ratioText)}</div>
+            <div style="font-size:12px;color:var(--text-2);">Замерено задач: <b>${tracked.length}</b> · План: <b>${sumPlan}м</b> · Факт: <b>${sumFact}м</b></div>
+          </div>
+          <div style="background:var(--panel);padding:12px;border-radius:10px;border:1px solid var(--border);">
+            <b>2. Топ-3 отклонения План/Факт</b>
+            <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+              ${outliers.map(t => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--border);"><span>${esc(t.title)}</span><span style="font-variant-numeric:tabular-nums;color:var(--text-2);">План ${t.duration_min}м → Факт <b>${t.actual_min}м</b></span></div>`).join('') || '<div style="font-size:12px;color:var(--muted);">Запусти Pomodoro или запиши +15м в задачах, чтобы видеть отклонения.</div>'}
+            </div>
+          </div>
+          <div style="background:var(--panel);padding:12px;border-radius:10px;border:1px solid var(--border);">
+            <b>3. Подготовка следующей недели</b>
+            <div style="font-size:12px;color:var(--text-2);margin:4px 0 8px;">Просрочено: <b>${overdue.length}</b> · Зависло >14д: <b>${staleCnt}</b> · Блоков в Скелете недели: <b>${(STATE.weekBlueprint || []).length}</b></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-primary" onclick="closeModal('ritual-modal-bg');openBlueprintModal()">📐 Настроить и применить Скелет недели</button>
+              <button class="btn btn-sm" onclick="closeModal('ritual-modal-bg');setView('board');setLayout('timeline')">⏱ Открыть Таймлайн</button>
+            </div>
+          </div>`;
+        document.getElementById('ritual-modal-bg').classList.add('open');
+        return;
+      }
 
       if (!isShut) {
         body.innerHTML = `
@@ -5097,6 +5246,433 @@ loadDashboard(false);
         if (btn) { btn.disabled = false; btn.textContent = '📝 В конспект (AI + NotebookLM)'; }
         toast('Ошибка создания конспекта: ' + e.message);
       }).apiStructurizeTaskToNote(ACCESS_KEY, id);
+    }
+
+    function tmQuickLogActual(addMin) {
+      const id = document.getElementById('tm-id').value;
+      if (!id || String(id).startsWith('TMP-')) return;
+      const t = STATE.tasks.find(x => x.id === id);
+      if (t) {
+        t.actual_min = Number(t.actual_min || 0) + addMin;
+        const actEl = document.getElementById('tm-actual-badge');
+        if (actEl) actEl.textContent = 'Факт: ' + t.actual_min + 'м / План: ' + (t.duration_min || 30) + 'м';
+        saveLocalCache();
+      }
+      toast('⏱ +' + addMin + 'м записано в факт');
+      google.script.run.withSuccessHandler(u => { if (u) updateLocalTask(u); }).apiLogFocusMinutes(ACCESS_KEY, id, addMin);
+    }
+
+    /* ================= Hourly Timeline View (07:00-23:00), Cascade Shift & Ideal Week Blueprint ================= */
+    const TL_START_H = 7, TL_END_H = 23, TL_PX_PER_MIN = 1; // 60px/hour exact 1px/min math
+
+    function isTaskFixedBlock(t) {
+      return Boolean(t && (String(t.is_fixed).toLowerCase() === 'true' || t.meet_url));
+    }
+    function tlParseMins(iso) {
+      if (!iso || String(iso).length < 16) return null;
+      const m = String(iso).slice(11, 16).match(/^(\d{2}):(\d{2})$/);
+      return m ? (Number(m[1]) * 60 + Number(m[2])) : null;
+    }
+    function tlFmtMins(totalMin) {
+      const clamped = Math.max(TL_START_H * 60, Math.min(TL_END_H * 60, Math.round(totalMin)));
+      return String(Math.floor(clamped / 60)).padStart(2, '0') + ':' + String(clamped % 60).padStart(2, '0');
+    }
+    function tlLayoutOverlaps(items) {
+      // Connected conflict clusters (per-cluster column widths)
+      const sorted = items.slice().sort((a, b) => a.startMin - b.startMin || (b.endMin - a.endMin));
+      const clusters = [];
+      for (const it of sorted) {
+        let placed = false;
+        for (const cl of clusters) {
+          if (it.startMin < cl.maxEnd) {
+            cl.items.push(it);
+            cl.maxEnd = Math.max(cl.maxEnd, it.endMin);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) clusters.push({ items: [it], maxEnd: it.endMin });
+      }
+      clusters.forEach(cl => {
+        const colsEnd = [];
+        cl.items.forEach(it => {
+          let cIdx = colsEnd.findIndex(end => end <= it.startMin);
+          if (cIdx < 0) { cIdx = colsEnd.length; colsEnd.push(it.endMin); }
+          else colsEnd[cIdx] = it.endMin;
+          it._col = cIdx;
+        });
+        cl.items.forEach(it => { it._cols = Math.max(1, colsEnd.length); });
+      });
+      return sorted;
+    }
+    function tlSetMode(m) { STATE.tlMode = m; render(); }
+    function tlShiftAnchor(delta) {
+      const base = new Date((STATE.tlAnchor || STATE.todayStr) + 'T12:00:00' + STATE.tzOffset);
+      base.setDate(base.getDate() + delta * (STATE.tlMode === '1day' ? 1 : 3));
+      STATE.tlAnchor = toLocalIso(base).slice(0, 10);
+      render();
+    }
+    function tlScrollToNow() {
+      const sc = document.getElementById('tl-scroll');
+      if (!sc) return;
+      const now = new Date();
+      const y = Math.max(0, (now.getHours() * 60 + now.getMinutes() - TL_START_H * 60) * TL_PX_PER_MIN - 140);
+      sc.scrollTo({ top: y, behavior: 'smooth' });
+    }
+    function tlOnDropSlot(ev, isoDay, colEl) {
+      ev.preventDefault();
+      colEl.classList.remove('drag-over');
+      const taskId = ev.dataTransfer.getData('text/plain') || DRAG_TASK_ID;
+      if (!taskId) return;
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const rect = colEl.getBoundingClientRect();
+      const relY = Math.max(0, Math.min(rect.height - 15, ev.clientY - rect.top));
+      const snap = ev.shiftKey ? 5 : 15;
+      const startMin = TL_START_H * 60 + Math.round((relY / TL_PX_PER_MIN) / snap) * snap;
+      const dur = Math.max(15, Number(t.duration_min || 30));
+      const endMin = Math.min(TL_END_H * 60, startMin + dur);
+      const startIso = isoDay + 'T' + tlFmtMins(startMin) + ':00' + STATE.tzOffset;
+      const dueIso = isoDay + 'T' + tlFmtMins(endMin) + ':00' + STATE.tzOffset;
+      const patch = { start_iso: startIso, due_iso: dueIso, remind_at_iso: startIso };
+      Object.assign(t, patch);
+      saveLocalCache(); render();
+      toast('⏱ ' + tlFmtMins(startMin) + ' – ' + tlFmtMins(endMin) + ' (' + dur + 'м)');
+      google.script.run.withSuccessHandler(u => { if (u) updateLocalTask(u); }).apiUpdateTaskMeta(ACCESS_KEY, taskId, patch);
+    }
+    function tlStartResize(ev, taskId) {
+      ev.preventDefault(); ev.stopPropagation();
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const blockEl = ev.currentTarget.closest('.tl-block');
+      const startMin = tlParseMins(t.start_iso || t.due_iso) || (9 * 60);
+      const isoDay = String(t.start_iso || t.due_iso || STATE.todayStr).slice(0, 10);
+      const startY = ev.clientY;
+      const initDur = Math.max(15, Number(t.duration_min || 30));
+      const badge = document.getElementById('tl-drag-badge');
+      let curDur = initDur;
+      function onMove(me) {
+        const dy = me.clientY - startY;
+        const snap = me.shiftKey ? 5 : 15;
+        curDur = Math.max(15, Math.min(480, Math.round((initDur + dy / TL_PX_PER_MIN) / snap) * snap));
+        if (blockEl) blockEl.style.height = Math.max(30, curDur * TL_PX_PER_MIN) + 'px';
+        if (badge) {
+          badge.style.display = 'block';
+          badge.style.left = (me.clientX + 14) + 'px';
+          badge.style.top = (me.clientY - 12) + 'px';
+          badge.textContent = tlFmtMins(startMin) + ' – ' + tlFmtMins(startMin + curDur) + ' · ' + curDur + 'м';
+        }
+      }
+      function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        if (badge) badge.style.display = 'none';
+        if (curDur === initDur) return;
+        const startIso = isoDay + 'T' + tlFmtMins(startMin) + ':00' + STATE.tzOffset;
+        const dueIso = isoDay + 'T' + tlFmtMins(Math.min(TL_END_H * 60, startMin + curDur)) + ':00' + STATE.tzOffset;
+        const patch = { duration_min: curDur, start_iso: startIso, due_iso: dueIso };
+        Object.assign(t, patch);
+        saveLocalCache(); render();
+        toast('⏱ Длительность: ' + curDur + 'м');
+        google.script.run.withSuccessHandler(u => { if (u) updateLocalTask(u); }).apiUpdateTaskMeta(ACCESS_KEY, taskId, patch);
+      }
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    }
+    function tlToggleFixed(taskId, ev) {
+      if (ev) ev.stopPropagation();
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const next = !(String(t.is_fixed).toLowerCase() === 'true');
+      t.is_fixed = next ? 'true' : '';
+      saveLocalCache(); render();
+      toast(next ? '🔒 Жёсткий слот (защищён от сдвига)' : '🔓 Гибкий слот');
+      google.script.run.withSuccessHandler(u => { if (u) updateLocalTask(u); }).apiUpdateTaskMeta(ACCESS_KEY, taskId, { is_fixed: next });
+    }
+    function tlQuickSlotTap(taskId, isoDay) {
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const now = new Date();
+      const startMin = (isoDay === STATE.todayStr) ? Math.max(TL_START_H * 60, Math.ceil((now.getHours() * 60 + now.getMinutes() + 10) / 15) * 15) : (10 * 60);
+      const dur = Math.max(15, Number(t.duration_min || 30));
+      const startIso = isoDay + 'T' + tlFmtMins(startMin) + ':00' + STATE.tzOffset;
+      const dueIso = isoDay + 'T' + tlFmtMins(Math.min(TL_END_H * 60, startMin + dur)) + ':00' + STATE.tzOffset;
+      const patch = { start_iso: startIso, due_iso: dueIso, remind_at_iso: startIso };
+      Object.assign(t, patch);
+      saveLocalCache(); render();
+      toast('⏱ Поставлено на ' + tlFmtMins(startMin));
+      google.script.run.withSuccessHandler(u => { if (u) updateLocalTask(u); }).apiUpdateTaskMeta(ACCESS_KEY, taskId, patch);
+    }
+
+    // Force Majeure Cascade-Shift (Greedy Forward Pack around Merged Fixed Walls + 1-click Undo)
+    function runForceMajeureShift(deltaMin, dayStr) {
+      const day = dayStr || STATE.tlAnchor || STATE.todayStr;
+      const workdayEnd = 21 * 60; // 21:00 boundary
+      const now = new Date();
+      const nowSnapped = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15;
+      const anchorMin = (day === STATE.todayStr) ? Math.max(TL_START_H * 60, nowSnapped + deltaMin) : (9 * 60 + deltaMin);
+
+      const dayTasks = STATE.tasks.filter(t => t.status !== 'done' && String(t.start_iso || t.due_iso || '').slice(0, 10) === day);
+      // Merge Fixed walls (is_fixed or meet_url)
+      const rawWalls = dayTasks.filter(isTaskFixedBlock).map(t => {
+        const s = tlParseMins(t.start_iso || t.due_iso) || (9 * 60);
+        return [s, s + Math.max(15, Number(t.duration_min || 30))];
+      }).sort((a, b) => a[0] - b[0]);
+      const walls = [];
+      for (const w of rawWalls) {
+        if (walls.length && w[0] <= walls[walls.length - 1][1]) walls[walls.length - 1][1] = Math.max(walls[walls.length - 1][1], w[1]);
+        else walls.push([w[0], w[1]]);
+      }
+
+      const flexibles = dayTasks.filter(t => !isTaskFixedBlock(t))
+        .map(t => ({ t, origStart: tlParseMins(t.start_iso || t.due_iso) || (9 * 60), dur: Math.max(15, Number(t.duration_min || 30)) }))
+        .filter(x => day !== STATE.todayStr || x.origStart + x.dur >= nowSnapped)
+        .sort((a, b) => a.origStart - b.origStart);
+      if (!flexibles.length) return toast('Нет гибких задач для сдвига на ' + day);
+
+      const prevSnap = flexibles.map(x => ({ id: x.t.id, start_iso: x.t.start_iso, due_iso: x.t.due_iso, remind_at_iso: x.t.remind_at_iso }));
+      let cursor = anchorMin;
+      const updates = [];
+      const overflow = [];
+      for (const item of flexibles) {
+        let moved = true;
+        while (moved) {
+          moved = false;
+          for (const w of walls) {
+            if (cursor < w[1] && cursor + item.dur > w[0]) {
+              cursor = w[1];
+              moved = true;
+            }
+          }
+        }
+        if (cursor + item.dur <= workdayEnd) {
+          const sIso = day + 'T' + tlFmtMins(cursor) + ':00' + STATE.tzOffset;
+          const dIso = day + 'T' + tlFmtMins(cursor + item.dur) + ':00' + STATE.tzOffset;
+          updates.push({ id: item.t.id, start_iso: sIso, due_iso: dIso, remind_at_iso: sIso });
+          cursor += item.dur + 5;
+        } else {
+          overflow.push(item.t);
+        }
+      }
+      if (!updates.length && !overflow.length) return toast('Сдвигать нечего');
+      updates.forEach(u => {
+        const tk = STATE.tasks.find(x => x.id === u.id);
+        if (tk) Object.assign(tk, u);
+      });
+      saveLocalCache(); render();
+      google.script.run.withSuccessHandler(res => { if (res && res.tasks) res.tasks.forEach(u => updateLocalTask(u)); })
+        .apiAutoScheduleDay(ACCESS_KEY, updates);
+
+      const msg = '⚡ Сдвинуто: ' + updates.length + (overflow.length ? (' · ⚠️ Не влезло в день: ' + overflow.length) : '');
+      toast(msg, () => {
+        prevSnap.forEach(p => { const tk = STATE.tasks.find(x => x.id === p.id); if (tk) Object.assign(tk, p); });
+        saveLocalCache(); render();
+        google.script.run.apiAutoScheduleDay(ACCESS_KEY, prevSnap);
+        toast('↩️ Сдвиг отменён');
+      });
+      if (overflow.length && confirm('⚠️ ' + overflow.length + ' задач не влезли до 21:00:\n• ' + overflow.map(x => x.title).join('\n• ') + '\n\nПеренести их на завтра 09:30?')) {
+        const tomDay = toLocalIso(new Date(new Date(day + 'T12:00:00' + STATE.tzOffset).getTime() + 86400000)).slice(0, 10);
+        const tomUpdates = overflow.map((t, idx) => {
+          const sm = 9 * 60 + 30 + idx * 45;
+          const sIso = tomDay + 'T' + tlFmtMins(sm) + ':00' + STATE.tzOffset;
+          return { id: t.id, start_iso: sIso, due_iso: sIso, remind_at_iso: sIso };
+        });
+        tomUpdates.forEach(u => { const tk = STATE.tasks.find(x => x.id === u.id); if (tk) Object.assign(tk, u); });
+        saveLocalCache(); render();
+        google.script.run.apiAutoScheduleDay(ACCESS_KEY, tomUpdates);
+        toast('🌅 Хвосты перенесены на завтра');
+      }
+    }
+
+    function renderHourlyTimelineView(list) {
+      const container = document.getElementById('content');
+      const isMob = window.innerWidth <= 860;
+      const mode = isMob ? '1day' : (STATE.tlMode || '3day');
+      const count = mode === '1day' ? 1 : 3;
+      const anchor = new Date((STATE.tlAnchor || STATE.todayStr) + 'T12:00:00' + STATE.tzOffset);
+      const days = [];
+      for (let i = 0; i < count; i++) {
+        const d = new Date(anchor.getTime() + i * 86400000);
+        days.push({ d, iso: toLocalIso(d).slice(0, 10), wd: d.getDay() });
+      }
+      const gridCols = '56px repeat(' + count + ', minmax(0, 1fr))';
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const nowTop = (nowMin - TL_START_H * 60) * TL_PX_PER_MIN;
+      const showNow = nowMin >= TL_START_H * 60 && nowMin <= TL_END_H * 60;
+
+      const gutterHtml = '<div class="tl-gutter">' + Array.from({ length: TL_END_H - TL_START_H + 1 }, (_, i) =>
+        `<div class="tl-hour-lbl" style="top:${i * 60}px;">${String(TL_START_H + i).padStart(2, '0')}:00</div>`
+      ).join('') + '</div>';
+
+      const headHtml = '<div class="tl-head" style="grid-template-columns:' + gridCols + ';"><div></div>' + days.map(day => {
+        const lbl = day.d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+        const daySum = list.filter(t => t.status !== 'done' && String(t.start_iso || t.due_iso || '').slice(0, 10) === day.iso)
+          .reduce((a, t) => a + Number(t.duration_min || 30), 0);
+        return `<div class="tl-head-cell ${day.iso === STATE.todayStr ? 'today' : ''}"><span>${esc(lbl)}</span><span style="font-size:11px;color:var(--muted);">${Math.floor(daySum/60)}ч ${daySum%60}м</span></div>`;
+      }).join('') + '</div>';
+
+      const bpFrames = (STATE.weekBlueprint || []).filter(b => b.kind === 'frame');
+      const colsHtml = days.map(day => {
+        const framesHtml = bpFrames.filter(f => String(f.days || '').split(',').map(Number).includes(day.wd)).map(f => {
+          const fm = String(f.start || '09:00').split(':');
+          const sMin = Number(fm[0]) * 60 + Number(fm[1] || 0);
+          const top = Math.max(0, (sMin - TL_START_H * 60) * TL_PX_PER_MIN);
+          const h = Math.max(24, Number(f.duration_min || 60) * TL_PX_PER_MIN);
+          return `<div class="tl-frame" style="top:${top}px;height:${h}px;">📐 ${esc(f.title)}</div>`;
+        }).join('');
+
+        const rawItems = list.filter(t => String(t.start_iso || t.due_iso || '').slice(0, 10) === day.iso).map(t => {
+          const sMin = tlParseMins(t.start_iso || t.due_iso) ?? (9 * 60);
+          const dur = Math.max(15, Number(t.duration_min || 30));
+          return { t, startMin: Math.max(TL_START_H * 60, sMin), endMin: Math.min(TL_END_H * 60, sMin + dur), dur };
+        });
+        const laid = tlLayoutOverlaps(rawItems);
+        const blocksHtml = laid.map(it => {
+          const t = it.t;
+          const fixed = isTaskFixedBlock(t);
+          const top = (it.startMin - TL_START_H * 60) * TL_PX_PER_MIN;
+          const height = Math.max(30, it.dur * TL_PX_PER_MIN);
+          const wPct = 100 / it._cols;
+          const lPct = it._col * wPct;
+          const actBadge = Number(t.actual_min || 0) > 0 ? `<span>✓${t.actual_min}м</span>` : '';
+          return `
+            <div class="tl-block ${esc(t.priority)} ${fixed ? 'is-fixed' : ''} ${t.status === 'done' ? 'done' : ''}"
+                 style="top:${top}px;height:${height}px;left:calc(${lPct}% + 3px);width:calc(${wPct}% - 6px);"
+                 draggable="true"
+                 ondragstart="onCardDragStart(event,'${t.id}',this)"
+                 onclick="openTaskModal('${t.id}')">
+              <div class="tl-block-top">
+                <span style="overflow:hidden;text-overflow:ellipsis;">${fixed ? '🔒 ' : ''}${esc(t.title)}</span>
+                <button style="background:none;border:none;color:var(--muted);cursor:pointer;padding:0 2px;font-size:11px;" title="Закрепить / открепить слот" onclick="tlToggleFixed('${t.id}',event)">${fixed ? '🔒' : '🔓'}</button>
+              </div>
+              ${height >= 42 ? `<div class="tl-block-meta"><span>${tlFmtMins(it.startMin)}–${tlFmtMins(it.endMin)}</span><span>${it.dur}м</span>${actBadge}</div>` : ''}
+              <div class="tl-resize" onmousedown="tlStartResize(event,'${t.id}')" onclick="event.stopPropagation()"></div>
+            </div>`;
+        }).join('');
+
+        const nowLine = (day.iso === STATE.todayStr && showNow)
+          ? `<div class="tl-now-line" style="top:${nowTop}px;"><span class="tl-now-pill">${tlFmtMins(nowMin)}</span></div>` : '';
+
+        return `<div class="tl-col" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="tlOnDropSlot(event,'${day.iso}',this)">${framesHtml}${blocksHtml}${nowLine}</div>`;
+      }).join('');
+
+      const unsched = list.filter(t => t.status !== 'done' && !t.due_iso && !String(t.title || '').trim().startsWith('* '));
+      const sideHtml = `
+        <div class="tl-side">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b style="font-size:12.5px;">📥 Без времени (${unsched.length})</b>
+          </div>
+          <div style="font-size:11px;color:var(--muted);">Перетащи на час или нажми ⏱</div>
+          ${unsched.slice(0, 30).map(t => `
+            <div class="tl-side-item ${esc(t.priority)}" draggable="true" ondragstart="onCardDragStart(event,'${t.id}',this)" onclick="openTaskModal('${t.id}')">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.title)}</span>
+              <button class="icon-btn" style="width:24px;height:24px;font-size:12px;" title="Поставить в ближайшее окно" onclick="event.stopPropagation();tlQuickSlotTap('${t.id}','${days[0].iso}')">⏱</button>
+            </div>`).join('') || '<div class="empty">Все задачи расставлены!</div>'}
+        </div>`;
+
+      container.innerHTML = `
+        <div class="tl-bar">
+          <div class="tl-bar-grp">
+            <button class="btn btn-sm" onclick="tlShiftAnchor(-1)">◀</button>
+            <button class="btn btn-sm btn-primary" onclick="STATE.tlAnchor=STATE.todayStr;render();setTimeout(tlScrollToNow,40)">Сегодня</button>
+            <button class="btn btn-sm" onclick="tlShiftAnchor(1)">▶</button>
+            <button class="btn btn-sm" onclick="tlScrollToNow()" title="Прокрутить к текущему времени">● Сейчас</button>
+            <div class="seg">
+              <button class="${mode === '1day' ? 'active' : ''}" onclick="tlSetMode('1day')">1 день</button>
+              <button class="${mode === '3day' ? 'active' : ''}" onclick="tlSetMode('3day')">3 дня</button>
+            </div>
+          </div>
+          <div class="tl-bar-grp">
+            <button class="btn btn-sm" onclick="runForceMajeureShift(30,'${days[0].iso}')" title="Форс-мажор: сдвинуть оставшиеся гибкие задачи на +30м, обтекая жёсткие встречи">⚡ +30м</button>
+            <button class="btn btn-sm" onclick="runForceMajeureShift(60,'${days[0].iso}')" title="Форс-мажор: сдвинуть на +1ч вокруг встреч">⚡ +1ч</button>
+            <button class="btn btn-sm" onclick="openBlueprintModal()">📐 Скелет недели</button>
+            <button class="btn btn-sm" onclick="openRitualModal('weekly')">📅 Обзор недели</button>
+          </div>
+        </div>
+        <div class="tl-shell">
+          <div class="tl-grid-wrap">
+            ${headHtml}
+            <div id="tl-scroll" class="tl-scroll">
+              <div class="tl-body" style="grid-template-columns:${gridCols};">${gutterHtml}${colsHtml}</div>
+            </div>
+          </div>
+          ${sideHtml}
+        </div>`;
+      setTimeout(tlScrollToNow, 30);
+    }
+
+    // Ideal Week Blueprint Modal (Morgen Frames & Routines)
+    function openBlueprintModal() {
+      renderBlueprintList();
+      document.getElementById('bp-modal-bg').classList.add('open');
+    }
+    function renderBlueprintList() {
+      const box = document.getElementById('bp-list');
+      if (!box) return;
+      const list = STATE.weekBlueprint || [];
+      const dayNames = { 1:'Пн', 2:'Вт', 3:'Ср', 4:'Чт', 5:'Пт', 6:'Сб', 0:'Вс' };
+      box.innerHTML = list.map((b, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;font-size:12.5px;">
+          <div>
+            <b>${b.kind === 'anchor' ? '🔒' : '📐'} ${esc(b.title)}</b>
+            <div style="font-size:11px;color:var(--muted);">${esc(b.start)} · ${b.duration_min}м · ${String(b.days || '').split(',').map(d => dayNames[Number(d)] || d).join(', ')}</div>
+          </div>
+          <button class="icon-btn" onclick="deleteBlueprintBlock(${i})">🗑</button>
+        </div>`).join('') || '<div class="empty">Скелет пуст. Добавь зоны фокуса (например, «Глубокий фокус 09:00–11:30») или якоря («Обед 13:00»).</div>';
+    }
+    function addBlueprintBlock() {
+      const title = (document.getElementById('bp-title').value || '').trim();
+      if (!title) return toast('Введи название блока');
+      const item = {
+        id: 'bp_' + Date.now().toString(36),
+        title,
+        kind: document.getElementById('bp-kind').value || 'frame',
+        start: document.getElementById('bp-start').value || '09:00',
+        duration_min: Math.max(15, Number(document.getElementById('bp-dur').value || 60)),
+        days: document.getElementById('bp-days').value || '1,2,3,4,5'
+      };
+      STATE.weekBlueprint = (STATE.weekBlueprint || []).concat([item]);
+      document.getElementById('bp-title').value = '';
+      saveLocalCache(); renderBlueprintList(); render();
+      google.script.run.apiSaveWeekBlueprint(ACCESS_KEY, STATE.weekBlueprint);
+      toast('📐 Блок добавлен в скелет недели');
+    }
+    function deleteBlueprintBlock(idx) {
+      STATE.weekBlueprint = (STATE.weekBlueprint || []).filter((_, i) => i !== idx);
+      saveLocalCache(); renderBlueprintList(); render();
+      google.script.run.apiSaveWeekBlueprint(ACCESS_KEY, STATE.weekBlueprint);
+    }
+    function applyWeekBlueprint(horizonDays) {
+      const anchors = (STATE.weekBlueprint || []).filter(b => b.kind === 'anchor');
+      if (!anchors.length) return toast('Добавь хотя бы один 🔒 Якорь (Фреймы уже видны на таймлайне автоматически)');
+      const base = new Date(STATE.todayStr + 'T12:00:00' + STATE.tzOffset);
+      const toCreate = [];
+      for (let off = 0; off < (horizonDays || 7); off++) {
+        const d = new Date(base.getTime() + off * 86400000);
+        const isoDay = toLocalIso(d).slice(0, 10);
+        const wd = d.getDay();
+        anchors.forEach(a => {
+          if (!String(a.days || '').split(',').map(Number).includes(wd)) return;
+          const hm = String(a.start || '09:00').split(':');
+          const sMin = Number(hm[0]) * 60 + Number(hm[1] || 0);
+          const dur = Math.max(15, Number(a.duration_min || 60));
+          const sIso = isoDay + 'T' + tlFmtMins(sMin) + ':00' + STATE.tzOffset;
+          const dIso = isoDay + 'T' + tlFmtMins(Math.min(TL_END_H * 60, sMin + dur)) + ':00' + STATE.tzOffset;
+          toCreate.push({
+            title: a.title, project: 'Личное', priority: 'P3',
+            start_iso: sIso, due_iso: dIso, remind_at_iso: '',
+            duration_min: dur, is_fixed: true,
+            blueprint_key: a.id + ':' + isoDay
+          });
+        });
+      }
+      if (!toCreate.length) return toast('Нет якорей на ближайшие дни');
+      google.script.run.withSuccessHandler(res => {
+        if (res && Array.isArray(res.tasks)) STATE.tasks = STATE.tasks.concat(res.tasks);
+        saveLocalCache(); closeModal('bp-modal-bg'); render();
+        toast('📐 Создано якорей без дублей: ' + (res ? res.created : 0));
+      }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiApplyWeekBlueprint(ACCESS_KEY, toCreate);
     }
 
     setTimeout(checkDeepLinkHash, 600);
