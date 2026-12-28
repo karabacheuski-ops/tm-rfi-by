@@ -670,6 +670,13 @@
     .m-blocked { background: rgba(245,158,11,.15); color: #fbbf24; padding: 1px 6px; border-radius: 5px; font-weight: 500; }
     .m-urg { background: rgba(222,76,74,.14); color: #fda4af; padding: 1px 6px; border-radius: 5px; font-weight: 600; font-size: 10.5px; }
     .card.is-blocked { opacity: 0.62; border-style: dashed; }
+    .card.is-overdue { border-left: 3px solid var(--p1); background: linear-gradient(90deg, rgba(239,68,68,0.08) 0%, var(--card) 28%); }
+    .m-overdue-age { background: rgba(239,68,68,0.18); color: #fca5a5; padding: 1px 6px; border-radius: 99px; font-weight: 700; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+    .col-overdue-pill { background: rgba(239,68,68,0.18); color: #fca5a5; border-radius: 99px; padding: 1px 6px; font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .col.is-nodate { border: 1px dashed rgba(148,163,184,0.38); background: rgba(148,163,184,0.04); }
+    .col.is-nodate .col-hdr { border-bottom-style: dashed; }
+    .col-nodate-pill { background: rgba(148,163,184,0.16); color: var(--text-2); border-radius: 99px; padding: 1px 6px; font-size: 10.5px; font-weight: 600; }
+    .tl-overdue-box { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.35); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
     .offline-bar { display: none; background: #92400e; color: #fef3c7; text-align: center; font-size: 12px; padding: 5px 10px; font-weight: 600; }
     .offline-bar.show { display: block; }
     /* Hourly Timeblocking Timeline (TickTick / Akiflow / Sunsama craft) */
@@ -1547,7 +1554,7 @@
       view: (window.innerWidth <= 860 ? 'today' : 'board'), layout: 'board', projectSlug: '', kbTopic: '',
       openComposerCol: null, renamingCol: null, addingCol: false,
       collapsedCols: {}, expandedCards: {}, openMenuCol: null, undoFn: null,
-      kbLinkEditorOpen: false, quick15Only: false, staleOnly: false, editingSubKey: '',
+      kbLinkEditorOpen: false, quick15Only: false, staleOnly: false, overdueOnly: false, editingSubKey: '',
       archiveTasks: [], archiveCount: 0, archiveLoaded: false, archiveLoading: false,
       attachments: [], savedFilters: [], favorites: [], productivityStats: null,
       weekBlueprint: [], tlMode: '3day', tlAnchor: '',
@@ -2134,11 +2141,40 @@
       const tmp = cols[idx]; cols[idx] = cols[t]; cols[t] = tmp;
       persistColumns(cols);
     }
+    function isNoDateCol(col) {
+      if (!col) return false;
+      return /(без\s*срока|без\s*даты|бэклог|идеи|потом|someday|backlog)/i.test(String(col.title || ''));
+    }
     function isMutedCol(col) {
       if (!col) return false;
       if (col.mute_reminders === true) return true;
       if (col.mute_reminders === false) return false;
-      return /(жду|ожидан|пауза|отлож|бэклог|wait|hold)/i.test(String(col.title || ''));
+      return /(жду|ожидан|пауза|отлож|бэклог|без\s*срока|без\s*даты|идеи|wait|hold)/i.test(String(col.title || ''));
+    }
+    function getOverdueDays(t) {
+      if (!t || t.status === 'done' || !t.due_iso || String(t.is_habit).toLowerCase() === 'true' || t.waiting_for || isTaskInMutedCol(t)) return 0;
+      const dueDay = String(t.due_iso).slice(0, 10);
+      if (!dueDay || dueDay >= STATE.todayStr) return 0;
+      const d1 = new Date(STATE.todayStr + 'T12:00:00' + STATE.tzOffset).getTime();
+      const d2 = new Date(dueDay + 'T12:00:00' + STATE.tzOffset).getTime();
+      return Math.max(1, Math.round((d1 - d2) / 86400000));
+    }
+    function toggleOverdueFilter() {
+      STATE.overdueOnly = !STATE.overdueOnly;
+      render();
+    }
+    function pullUndatedIntoCol(colId) {
+      const projNames = getProjectDescendantNames(STATE.projectSlug);
+      const targets = STATE.tasks.filter(t => t.status !== 'done' && !t.due_iso && !t.start_iso && t.stage !== colId && (!projNames || projNames.has(t.project)));
+      if (!targets.length) return toast('Все задачи без срока уже здесь');
+      targets.forEach(t => {
+        t.stage = colId;
+        t.remind_at_iso = '';
+        t.reminded = 'true';
+        google.script.run.apiMoveStage(ACCESS_KEY, t.id, colId, false, true);
+      });
+      saveLocalCache(); renderProjectTree(); render();
+      toast('🧊 Собрано задач без срока: ' + targets.length);
     }
     function isTaskInMutedCol(t) {
       if (!t) return false;
@@ -2407,14 +2443,17 @@
       const col = cols.find(c => c.id === colId) || getActiveColumns().find(c => c.id === colId);
       const isDoneCol = col ? Boolean(col.is_done) : (colId === 'done');
       const isMuted = isMutedCol(col);
-      if (t.stage === colId && t.status === (isDoneCol ? 'done' : 'open') && (!isMuted || !t.remind_at_iso)) return;
+      const isNoDate = isNoDateCol(col);
+      if (t.stage === colId && t.status === (isDoneCol ? 'done' : 'open') && (!isMuted || !t.remind_at_iso) && (!isNoDate || !t.due_iso)) return;
       const isRecurringToDone = isDoneCol && t.status !== 'done' && t.recurrence && t.recurrence !== 'none';
-      const prevStage = t.stage, prevStatus = t.status, prevRem = t.remind_at_iso;
+      const prevStage = t.stage, prevStatus = t.status, prevRem = t.remind_at_iso, prevDue = t.due_iso, prevStart = t.start_iso;
       if (!isRecurringToDone) {
         t.stage = colId; t.status = isDoneCol ? 'done' : 'open';
         if (isMuted) { t.remind_at_iso = ''; t.reminded = 'true'; }
+        if (isNoDate) { t.start_iso = ''; t.due_iso = ''; t.remind_at_iso = ''; t.reminded = 'true'; }
         saveLocalCache(); renderProjectTree(); render();
-        if (isMuted) toast('🔕 Напоминания выключены (' + (col ? col.title : colId) + ')');
+        if (isNoDate) toast('🧊 Перенесено в «Без срока» (дата снята)');
+        else if (isMuted) toast('🔕 Напоминания выключены (' + (col ? col.title : colId) + ')');
       } else {
         toast('🔁 Регулярная задача: переношу цикл в той же колонке...');
       }
@@ -2424,8 +2463,11 @@
           toast('🔁 Готово! Следующий цикл: ' + (res.updated.due_iso ? fmtDue(res.updated.due_iso).text : 'обновлено'));
         } else if (res && res.reloaded) { loadDashboard(); toast('🔁 Завершено + создан повтор'); }
         else updateLocalTask(res ? res.updated : null);
+        if (isNoDate && (prevDue || prevStart)) {
+          google.script.run.apiUpdateTaskMeta(ACCESS_KEY, id, { start_iso: '', due_iso: '', remind_at_iso: '' });
+        }
       }).withFailureHandler(e => {
-        t.stage = prevStage; t.status = prevStatus; t.remind_at_iso = prevRem;
+        t.stage = prevStage; t.status = prevStatus; t.remind_at_iso = prevRem; t.due_iso = prevDue; t.start_iso = prevStart;
         saveLocalCache(); renderProjectTree(); render();
         toast('⚠️ Ошибка переноса: ' + (e && e.message ? e.message : 'ошибка сети'));
       }).apiMoveStage(ACCESS_KEY, id, colId, isDoneCol, isMuted);
@@ -3320,10 +3362,12 @@ loadDashboard(false);
       const lblChips = (t.labels_list || []).slice(0, 3).map(l => `<span class="m-item m-lbl">#${esc(l)}</span>`).join('');
       const blocker = getActiveBlocker(t);
       const blockerChip = blocker ? `<span class="m-item m-blocked" title="Ждёт завершения задачи: ${esc(blocker.title)}">🔒 Ждёт: ${esc(blocker.title).slice(0, 20)}</span>` : '';
+      const ovDays = getOverdueDays(t);
+      const ovAgeChip = ovDays > 0 ? `<span class="m-item m-overdue-age" title="Просрочено на ${ovDays} дн.">🔴 -${ovDays}д</span>` : '';
       const sortModeNow = (document.getElementById('sort-by') && document.getElementById('sort-by').value) || '';
       const urgChip = (!isDone && sortModeNow === 'urgency') ? `<span class="m-item m-urg" title="Taskwarrior Urgency Score">🔥 ${computeTaskUrgency(t).score.toFixed(1)}</span>` : '';
       return `
-        <div class="card ${isDone ? 'done' : ''} ${isHeader ? 'is-header' : ''} ${isBulkSel ? 'bulk-selected' : ''} ${blocker ? 'is-blocked' : ''}" draggable="${isKanban && !STATE.bulkMode ? 'true' : 'false'}"
+        <div class="card ${isDone ? 'done' : ''} ${isHeader ? 'is-header' : ''} ${isBulkSel ? 'bulk-selected' : ''} ${blocker ? 'is-blocked' : ''} ${ovDays > 0 ? 'is-overdue' : ''}" draggable="${isKanban && !STATE.bulkMode ? 'true' : 'false'}"
              ondragstart="onCardDragStart(event,'${t.id}',this)"
              ondragend="onCardDragEnd(this)"
              ondragover="onCardDragOver(event,this)"
@@ -3338,6 +3382,7 @@ loadDashboard(false);
             ${t.notes ? `<div class="card-desc">${esc(t.notes)}</div>` : ''}
             <div class="card-meta">
               ${fmtDueChip(t.due_iso, isDone, t.start_iso)}
+              ${ovAgeChip}
               ${dlChip}
               ${urgChip}
               ${blockerChip}
@@ -3550,6 +3595,7 @@ loadDashboard(false);
           }
           if (overdueCnt > 0) {
             parts.push('🔴 Просрочено: <b>' + overdueCnt + '</b>');
+            acts.push('<button class="btn btn-sm ' + (STATE.overdueOnly ? 'btn-primary' : '') + '" onclick="toggleOverdueFilter()">' + (STATE.overdueOnly ? '✕ Показать все' : '👁 Показать просроченные') + '</button>');
             acts.push('<button class="btn btn-sm" onclick="onRescheduleOverdue(\'today\')">📅 Все → Сегодня</button>');
             acts.push('<button class="btn btn-sm" onclick="onRescheduleOverdue(\'tomorrow\')">🌅 На завтра</button>');
           }
@@ -3588,6 +3634,7 @@ loadDashboard(false);
         if (ctxFilter && t.context !== ctxFilter) return false;
         if (STATE.quick15Only && !(Number(t.duration_min || 30) <= 15 || String(t.context || '').includes('5мин'))) return false;
         if (STATE.staleOnly && !(STATE.staleIds || []).includes(t.id)) return false;
+        if (STATE.overdueOnly && getOverdueDays(t) <= 0) return false;
         if (recFilter === 'only' && (!t.recurrence || t.recurrence === 'none')) return false;
         if (recFilter === 'once' && t.recurrence && t.recurrence !== 'none') return false;
         if (q && !(t.title + ' ' + t.project + ' ' + (t.notes || '') + ' ' + (t.waiting_for || '') + ' ' + (t.context || '')).toLowerCase().includes(q)) return false;
@@ -3659,8 +3706,10 @@ loadDashboard(false);
           const collapsed = Boolean(STATE.collapsedCols[c.id]);
           const isRenaming = STATE.renamingCol === c.id;
           const muted = isMutedCol(c);
+          const noDate = isNoDateCol(c);
+          const colOvCnt = items.filter(t => getOverdueDays(t) > 0).length;
           return `
-            <div class="col ${collapsed ? 'collapsed' : ''}" data-col-id="${esc(c.id)}"
+            <div class="col ${collapsed ? 'collapsed' : ''} ${noDate ? 'is-nodate' : ''}" data-col-id="${esc(c.id)}"
                  ondragover="onColDragOver(event,this)"
                  ondragleave="onColDragLeave(this)"
                  ondrop="onColDrop(event,'${escJs(c.id)}',this)">
@@ -3670,11 +3719,14 @@ loadDashboard(false);
                   <button class="icon-btn" style="width:20px;height:20px;font-size:11px;" onclick="toggleCollapseCol('${escJs(c.id)}')">${collapsed ? '▸' : '▾'}</button>
                   ${isRenaming
                     ? `<input id="rename-col-${esc(c.id)}" class="col-rename-input" value="${esc(c.title)}" onblur="commitRenameCol('${escJs(c.id)}')" onkeydown="if(event.key==='Enter')commitRenameCol('${escJs(c.id)}')" />`
-                    : `<span class="col-title" title="Нажми, чтобы переименовать" onclick="startRenameCol('${escJs(c.id)}')">${esc(c.title)}</span>`}
-                  ${muted ? `<span title="Напоминания в этой колонке отключены" style="font-size:12px;">🔕</span>` : ''}
+                    : `<span class="col-title" title="Нажми, чтобы переименовать" onclick="startRenameCol('${escJs(c.id)}')">${noDate ? '🧊 ' : ''}${esc(c.title)}</span>`}
+                  ${muted && !noDate ? `<span title="Напоминания в этой колонке отключены" style="font-size:12px;">🔕</span>` : ''}
+                  ${noDate ? `<span class="col-nodate-pill" title="Дата автоматически снимается, уведомления выключены">бэклог</span>` : ''}
                   <span class="col-cnt">${items.length}</span>
+                  ${colOvCnt ? `<span class="col-overdue-pill" title="Просроченных задач в этой колонке: ${colOvCnt}">🔴 ${colOvCnt}</span>` : ''}
                 </div>
                 <div class="col-menu-wrap">
+                  ${noDate ? `<button class="btn btn-sm" style="padding:2px 7px;font-size:11px;margin-right:4px;" title="Собрать сюда все открытые задачи проекта без срока" onclick="pullUndatedIntoCol('${escJs(c.id)}')">🧲 Собрать</button>` : ''}
                   ${c.is_done && items.length ? `<button class="btn btn-sm" style="padding:2px 7px;font-size:11px;margin-right:4px;" title="Перенести все завершённые из этой колонки в лист Archive" onclick="archiveAllDone('${escJs(ap ? ap.name : '')}')">📦 В архив</button>` : ''}
                   <button class="icon-btn" onclick="toggleColMenu('${escJs(c.id)}')">⋯</button>
                   <div class="col-dropdown ${STATE.openMenuCol === c.id ? 'open' : ''}">
@@ -5558,10 +5610,28 @@ loadDashboard(false);
       }).join('');
 
       const unsched = list.filter(t => t.status !== 'done' && !t.due_iso && !String(t.title || '').trim().startsWith('* '));
+      const tlOverdue = list.filter(t => getOverdueDays(t) > 0).sort((a, b) => getOverdueDays(b) - getOverdueDays(a));
+      const ovTrayHtml = tlOverdue.length ? `
+        <div class="tl-overdue-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b style="font-size:12px;color:#fca5a5;">🔴 Просрочено (${tlOverdue.length})</b>
+            <button class="btn btn-sm" style="padding:1px 6px;font-size:10.5px;" onclick="onRescheduleOverdue('today')">Все → Сегодня</button>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);">Перетащи на слот или нажми ⏱</div>
+          ${tlOverdue.slice(0, 12).map(t => `
+            <div class="tl-side-item P1" draggable="true" ondragstart="onCardDragStart(event,'${t.id}',this)" onclick="openTaskModal('${t.id}')">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.title)}</span>
+              <span style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                <span class="m-overdue-age">-${getOverdueDays(t)}д</span>
+                <button class="icon-btn" style="width:22px;height:22px;font-size:11px;" title="Поставить в ближайшее окно" onclick="event.stopPropagation();tlQuickSlotTap('${t.id}','${days[0].iso}')">⏱</button>
+              </span>
+            </div>`).join('')}
+        </div>` : '';
       const sideHtml = `
         <div class="tl-side">
+          ${ovTrayHtml}
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <b style="font-size:12.5px;">📥 Без времени (${unsched.length})</b>
+            <b style="font-size:12.5px;">🧊 Без времени (${unsched.length})</b>
           </div>
           <div style="font-size:11px;color:var(--muted);">Перетащи на час или нажми ⏱</div>
           ${unsched.slice(0, 30).map(t => `
