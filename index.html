@@ -1036,12 +1036,20 @@
           <div>
             <div style="display:flex;flex-direction:column;gap:5px;">
               <div>
-                <span class="attr-lbl" style="margin-bottom:2px;">📆 Начало</span>
-                <input id="tm-start" type="datetime-local" style="width:100%" onchange="tmOnStartChange()" />
+                <span class="attr-lbl" style="margin-bottom:2px;">📆 Начало (время необяз.)</span>
+                <div style="display:flex;gap:4px;align-items:center;">
+                  <input id="tm-start-date" type="date" style="flex:1;min-width:0;" onchange="tmOnStartChange()" />
+                  <input id="tm-start-time" type="time" style="width:94px;" title="Время (оставь пустым — только дата)" onchange="tmOnStartChange()" />
+                  <button class="icon-btn" style="width:24px;height:24px;font-size:11px;" title="Убрать время (оставить только дату)" onclick="tmClearTime('start')">✕</button>
+                </div>
               </div>
               <div>
-                <span class="attr-lbl" style="margin-bottom:2px;">🏁 Конец</span>
-                <input id="tm-due" type="datetime-local" style="width:100%" onchange="tmOnDueChange()" />
+                <span class="attr-lbl" style="margin-bottom:2px;">🏁 Конец (время необяз.)</span>
+                <div style="display:flex;gap:4px;align-items:center;">
+                  <input id="tm-due-date" type="date" style="flex:1;min-width:0;" onchange="tmOnDueChange()" />
+                  <input id="tm-due-time" type="time" style="width:94px;" title="Время (оставь пустым — только дата)" onchange="tmOnDueChange()" />
+                  <button class="icon-btn" style="width:24px;height:24px;font-size:11px;" title="Убрать время (оставить только дату)" onclick="tmClearTime('due')">✕</button>
+                </div>
               </div>
             </div>
             <div class="attr-quick" style="margin-top:6px;">
@@ -1183,8 +1191,20 @@
         <select id="qa-priority"><option value="P1">🔴 P1</option><option value="P2">🟠 P2</option><option value="P3" selected>🔵 P3</option><option value="P4">⚪ P4</option></select>
       </div>
       <div class="row">
-        <div><span class="attr-lbl">📆 Начало</span><input id="qa-start" type="datetime-local" style="width:100%" onchange="qaOnStartChange()" /></div>
-        <div><span class="attr-lbl">🏁 Конец</span><input id="qa-due" type="datetime-local" style="width:100%" onchange="qaOnDueChange()" /></div>
+        <div>
+          <span class="attr-lbl">📆 Начало (время необяз.)</span>
+          <div style="display:flex;gap:4px;">
+            <input id="qa-start-date" type="date" style="flex:1;min-width:0;" onchange="qaOnStartChange()" />
+            <input id="qa-start-time" type="time" style="width:94px;" title="Время (необяз.)" onchange="qaOnStartChange()" />
+          </div>
+        </div>
+        <div>
+          <span class="attr-lbl">🏁 Конец (время необяз.)</span>
+          <div style="display:flex;gap:4px;">
+            <input id="qa-due-date" type="date" style="flex:1;min-width:0;" onchange="qaOnDueChange()" />
+            <input id="qa-due-time" type="time" style="width:94px;" title="Время (необяз.)" onchange="qaOnDueChange()" />
+          </div>
+        </div>
       </div>
       <div><span class="attr-lbl">🔔 Напоминание (по умолч. = дата начала)</span><input id="qa-remind" type="datetime-local" style="width:100%" /></div>
       <div id="qa-conflict" class="conflict-banner"></div>
@@ -1719,22 +1739,37 @@
       if (rec.startsWith('every:')) return 'Каждые ' + rec.slice(6) + ' дн.';
       return rec;
     }
+    function combineDateTimeIso(dateVal, timeVal) {
+      const d = String(dateVal || '').trim();
+      const t = String(timeVal || '').trim();
+      if (!d) return '';
+      return t ? (d + 'T' + t + ':00' + STATE.tzOffset) : d;
+    }
+    function splitIsoDateTime(iso) {
+      const s = String(iso || '').trim();
+      if (!s) return { d: '', t: '' };
+      const d = s.slice(0, 10);
+      const t = (s.length >= 16 && s.charAt(10) === 'T') ? s.slice(11, 16) : '';
+      return { d, t };
+    }
     function fmtDue(iso) {
       if (!iso) return { text: '' };
-      const d = new Date(iso);
-      const text = isNaN(d.getTime())
-        ? String(iso).slice(0, 16).replace('T', ' ')
-        : d.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const sp = splitIsoDateTime(iso);
+      const d = new Date(sp.t ? iso : (sp.d + 'T12:00:00' + STATE.tzOffset));
+      if (isNaN(d.getTime())) return { text: String(iso).slice(0, 16).replace('T', ' ') };
+      const text = sp.t
+        ? d.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+        : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
       return { text: text };
     }
     function fmtDueChip(iso, isDone, startIso) {
       if (startIso && (!iso || String(startIso).slice(0, 10) !== String(iso).slice(0, 10))) {
         const sDay = String(startIso).slice(0, 10);
         const dDay = iso ? String(iso).slice(0, 10) : '';
-        const sd = new Date(startIso);
+        const sd = new Date(sDay + 'T12:00:00' + STATE.tzOffset);
         const sLbl = isNaN(sd.getTime()) ? sDay : sd.toLocaleDateString('ru-RU', { day:'numeric', month:'short' });
         if (dDay && dDay >= sDay) {
-          const dd = new Date(iso);
+          const dd = new Date(dDay + 'T12:00:00' + STATE.tzOffset);
           const dLbl = isNaN(dd.getTime()) ? dDay : dd.toLocaleDateString('ru-RU', { day:'numeric', month:'short' });
           const days = Math.max(1, Math.round((new Date(dDay + 'T12:00:00Z') - new Date(sDay + 'T12:00:00Z')) / 86400000) + 1);
           const cls = (!isDone && dDay < STATE.todayStr) ? 'm-overdue' : (sDay <= STATE.todayStr && dDay >= STATE.todayStr && !isDone ? 'm-today' : 'm-tomorrow');
@@ -1743,16 +1778,19 @@
         return `<span class="m-item m-tomorrow">📆 с ${esc(sLbl)}</span>`;
       }
       if (!iso) return '';
-      const day = iso.slice(0, 10);
-      const time = iso.slice(11, 16);
+      const sp = splitIsoDateTime(iso);
+      const day = sp.d;
+      const time = sp.t;
       const tom = toLocalIso(new Date(Date.now() + 86400000)).slice(0, 10);
       let cls = '';
       let label = '';
-      if (day === STATE.todayStr) { cls = isDone ? '' : 'm-today'; label = 'Сегодня ' + time; }
-      else if (day === tom) { cls = isDone ? '' : 'm-tomorrow'; label = 'Завтра ' + time; }
+      if (day === STATE.todayStr) { cls = isDone ? '' : 'm-today'; label = time ? ('Сегодня ' + time) : 'Сегодня'; }
+      else if (day === tom) { cls = isDone ? '' : 'm-tomorrow'; label = time ? ('Завтра ' + time) : 'Завтра'; }
       else {
-        const d = new Date(iso);
-        label = isNaN(d.getTime()) ? iso : d.toLocaleString('ru-RU', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+        const d = new Date(time ? iso : (day + 'T12:00:00' + STATE.tzOffset));
+        label = isNaN(d.getTime()) ? day : (time
+          ? d.toLocaleString('ru-RU', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })
+          : d.toLocaleDateString('ru-RU', { day:'numeric', month:'short' }));
         if (!isDone && day < STATE.todayStr) cls = 'm-overdue';
       }
       return `<span class="m-item ${cls}">📅 ${esc(label)}</span>`;
@@ -1848,7 +1886,7 @@
       }
 
       if (dateStr) {
-        due_iso = dateStr + 'T' + (timeMatch ? hm : (dateStr === STATE.todayStr ? '18:00' : '09:00')) + ':00' + STATE.tzOffset;
+        due_iso = timeMatch ? (dateStr + 'T' + hm + ':00' + STATE.tzOffset) : dateStr;
         if (timeMatch) title = title.replace(timeMatch[0], ' ').trim();
       } else if (timeMatch) {
         due_iso = STATE.todayStr + 'T' + hm + ':00' + STATE.tzOffset;
@@ -1890,14 +1928,18 @@
     }
 
     function getActiveProjectObj() { return STATE.projectSlug ? STATE.projectsFull.find(p => p.slug === STATE.projectSlug) || null : null; }
+    const UNIFIED_DEFAULT_COLS = [
+      { id: 'todo', title: '📋 Надо сделать', is_done: false },
+      { id: 'in_progress', title: '🔥 В работе', is_done: false },
+      { id: 'waiting', title: '⏳ Жду информацию', is_done: false, mute_reminders: true },
+      { id: 'done', title: '✅ Завершено', is_done: true },
+      { id: 'routine', title: '🔁 Рутина', is_done: false },
+      { id: 'nodate', title: '🧊 Без срока', is_done: false, mute_reminders: true }
+    ];
     function getActiveColumns() {
       const p = getActiveProjectObj();
       if (p && Array.isArray(p.columns) && p.columns.length) return p.columns;
-      return STATE.globalColumns.length ? STATE.globalColumns : [
-        { id:'todo', title:'📋 Надо сделать', is_done:false },
-        { id:'in_progress', title:'🔥 В работе', is_done:false },
-        { id:'done', title:'✅ Завершено', is_done:true }
-      ];
+      return STATE.globalColumns.length ? STATE.globalColumns : UNIFIED_DEFAULT_COLS.slice();
     }
     function getColumnsForTask(task) {
       if (task && task.project) {
@@ -2259,7 +2301,8 @@
       const rawTitle = document.getElementById('ic-title-' + colId).value.trim();
       if (!rawTitle) return;
       const nlp = parseInlineNlp(rawTitle);
-      const dueVal = document.getElementById('ic-due-' + colId).value;
+      const dueDateVal = (document.getElementById('ic-due-date-' + colId) || {}).value || '';
+      const dueTimeVal = (document.getElementById('ic-due-time-' + colId) || {}).value || '';
       const selPri = document.getElementById('ic-pri-' + colId).value;
       const selRec = document.getElementById('ic-rec-' + colId).value;
       const selTp = document.getElementById('ic-tp-' + colId).value;
@@ -2272,7 +2315,7 @@
         stage: colId,
         priority: selPri !== 'P3' ? selPri : (nlp.priority || 'P3'),
         time_priority: selTp,
-        due_iso: dueVal ? (dueVal + ':00' + STATE.tzOffset) : nlp.due_iso,
+        due_iso: dueDateVal ? combineDateTimeIso(dueDateVal, dueTimeVal) : nlp.due_iso,
         recurrence: selRec !== 'none' ? selRec : (nlp.recurrence || 'none'),
         context: nlp.context || ''
       };
@@ -2317,8 +2360,7 @@
       document.getElementById('qa-title').value = '';
       document.getElementById('qa-notes').value = '';
       document.getElementById('qa-subs').value = '';
-      const qStart = document.getElementById('qa-start'); if (qStart) qStart.value = '';
-      document.getElementById('qa-due').value = '';
+      ['qa-start-date','qa-start-time','qa-due-date','qa-due-time'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       document.getElementById('qa-remind').value = '';
       document.getElementById('qa-meet').checked = false;
       const qw = document.getElementById('qa-waiting'); if (qw) qw.value = '';
@@ -2333,8 +2375,8 @@
       const rawTitle = document.getElementById('qa-title').value.trim();
       if (!rawTitle) return toast('Введи название');
       const nlp = parseInlineNlp(rawTitle);
-      const startVal = (document.getElementById('qa-start') || {}).value || '';
-      const dueVal = document.getElementById('qa-due').value;
+      const startIso = combineDateTimeIso((document.getElementById('qa-start-date') || {}).value, (document.getElementById('qa-start-time') || {}).value);
+      const dueIso = combineDateTimeIso((document.getElementById('qa-due-date') || {}).value, (document.getElementById('qa-due-time') || {}).value);
       const remVal = document.getElementById('qa-remind').value;
       const selPri = document.getElementById('qa-priority').value;
       const selRec = document.getElementById('qa-rec').value;
@@ -2347,8 +2389,8 @@
         stage: document.getElementById('qa-stage').value || getActiveColumns()[0].id,
         priority: selPri !== 'P3' ? selPri : (nlp.priority || 'P3'),
         time_priority: document.getElementById('qa-tp').value,
-        start_iso: startVal ? (startVal + ':00' + STATE.tzOffset) : '',
-        due_iso: dueVal ? (dueVal + ':00' + STATE.tzOffset) : nlp.due_iso,
+        start_iso: startIso,
+        due_iso: dueIso || nlp.due_iso,
         remind_at_iso: remVal ? (remVal + ':00' + STATE.tzOffset) : '',
         needs_meet: Boolean(document.getElementById('qa-meet').checked),
         recurrence: selRec !== 'none' ? selRec : (nlp.recurrence || (isHabit ? 'daily' : 'none')),
@@ -2527,12 +2569,14 @@
           `<button class="chip-btn ${c.id === curStage ? 'active' : ''}" onclick="onMoveStage('${t.id}','${escJs(c.id)}')">${esc(c.title)}</button>`
         ).join('');
       }
-      const stEl = document.getElementById('tm-start');
-      const startDisp = t.start_iso ? t.start_iso.slice(0, 16) : (t.due_iso ? t.due_iso.slice(0, 16) : '');
-      if (stEl) stEl.value = startDisp;
-      document.getElementById('tm-due').value = t.due_iso ? t.due_iso.slice(0, 16) : '';
+      const spStart = splitIsoDateTime(t.start_iso || t.due_iso);
+      const spDue = splitIsoDateTime(t.due_iso);
+      const sdEl = document.getElementById('tm-start-date'); if (sdEl) sdEl.value = spStart.d;
+      const stEl = document.getElementById('tm-start-time'); if (stEl) stEl.value = spStart.t;
+      const ddEl = document.getElementById('tm-due-date'); if (ddEl) ddEl.value = spDue.d;
+      const dtEl = document.getElementById('tm-due-time'); if (dtEl) dtEl.value = spDue.t;
       const dlEl = document.getElementById('tm-deadline'); if (dlEl) dlEl.value = t.deadline_iso ? t.deadline_iso.slice(0, 10) : '';
-      document.getElementById('tm-remind').value = t.remind_at_iso ? t.remind_at_iso.slice(0, 16) : startDisp;
+      document.getElementById('tm-remind').value = t.remind_at_iso ? t.remind_at_iso.slice(0, 16) : '';
       renderExtraRemindersUi(t);
       const lbEl = document.getElementById('tm-labels'); if (lbEl) lbEl.value = (t.labels_list || []).join(', ');
       const bbEl = document.getElementById('tm-blocked-by');
@@ -2741,82 +2785,107 @@
       document.getElementById('tm-rec-days').style.display = v === 'custom' ? '' : 'none';
       tmSaveMeta();
     }
+    function tmClearTime(which) {
+      const el = document.getElementById(which === 'start' ? 'tm-start-time' : 'tm-due-time');
+      if (el) el.value = '';
+      if (which === 'start') tmOnStartChange(); else tmOnDueChange();
+    }
     function tmOnStartChange() {
-      const startVal = (document.getElementById('tm-start') || {}).value || '';
-      const dueEl = document.getElementById('tm-due');
+      const sd = (document.getElementById('tm-start-date') || {}).value || '';
+      const st = (document.getElementById('tm-start-time') || {}).value || '';
+      const ddEl = document.getElementById('tm-due-date');
+      const dtEl = document.getElementById('tm-due-time');
       const remEl = document.getElementById('tm-remind');
-      if (startVal) {
-        if (dueEl && (!dueEl.value || dueEl.value < startVal)) dueEl.value = startVal;
-        if (remEl) remEl.value = startVal;
+      if (sd) {
+        if (ddEl && (!ddEl.value || ddEl.value < sd)) ddEl.value = sd;
+        if (dtEl && st && ddEl && ddEl.value === sd && !dtEl.value) dtEl.value = st;
+        if (remEl && st) remEl.value = sd + 'T' + st;
       } else {
-        if (remEl && dueEl && !dueEl.value) remEl.value = '';
+        if (stElSafe('tm-start-time')) document.getElementById('tm-start-time').value = '';
+        if (remEl && ddEl && !ddEl.value) remEl.value = '';
       }
-      tmSaveMeta(true);
+      tmSaveMeta(Boolean(st));
       checkSlotConflict('tm');
     }
+    function stElSafe(id) { return Boolean(document.getElementById(id)); }
     function tmOnDueChange() {
-      const dueVal = (document.getElementById('tm-due') || {}).value || '';
-      const startEl = document.getElementById('tm-start');
+      const dd = (document.getElementById('tm-due-date') || {}).value || '';
+      const dt = (document.getElementById('tm-due-time') || {}).value || '';
+      const sdEl = document.getElementById('tm-start-date');
+      const stEl = document.getElementById('tm-start-time');
       const remEl = document.getElementById('tm-remind');
-      if (dueVal) {
-        if (startEl && !startEl.value) startEl.value = dueVal;
-        if (remEl && !remEl.value) remEl.value = (startEl && startEl.value) ? startEl.value : dueVal;
+      if (dd) {
+        if (sdEl && !sdEl.value) sdEl.value = dd;
+        if (stEl && dt && sdEl && sdEl.value === dd && !stEl.value) stEl.value = dt;
+        if (remEl && !remEl.value && dt) remEl.value = (sdEl && sdEl.value ? sdEl.value : dd) + 'T' + (stEl && stEl.value ? stEl.value : dt);
       }
       tmSaveMeta(Boolean(remEl && remEl.value));
       checkSlotConflict('tm');
     }
     function qaOnStartChange() {
-      const startVal = (document.getElementById('qa-start') || {}).value || '';
-      const dueEl = document.getElementById('qa-due');
+      const sd = (document.getElementById('qa-start-date') || {}).value || '';
+      const st = (document.getElementById('qa-start-time') || {}).value || '';
+      const ddEl = document.getElementById('qa-due-date');
+      const dtEl = document.getElementById('qa-due-time');
       const remEl = document.getElementById('qa-remind');
-      if (startVal) {
-        if (dueEl && (!dueEl.value || dueEl.value < startVal)) dueEl.value = startVal;
-        if (remEl) remEl.value = startVal;
+      if (sd) {
+        if (ddEl && (!ddEl.value || ddEl.value < sd)) ddEl.value = sd;
+        if (dtEl && st && ddEl && ddEl.value === sd && !dtEl.value) dtEl.value = st;
+        if (remEl && st) remEl.value = sd + 'T' + st;
       }
       checkSlotConflict('qa');
     }
     function qaOnDueChange() {
-      const dueVal = (document.getElementById('qa-due') || {}).value || '';
-      const startEl = document.getElementById('qa-start');
+      const dd = (document.getElementById('qa-due-date') || {}).value || '';
+      const dt = (document.getElementById('qa-due-time') || {}).value || '';
+      const sdEl = document.getElementById('qa-start-date');
+      const stEl = document.getElementById('qa-start-time');
       const remEl = document.getElementById('qa-remind');
-      if (dueVal) {
-        if (startEl && !startEl.value) startEl.value = dueVal;
-        if (remEl && !remEl.value) remEl.value = (startEl && startEl.value) ? startEl.value : dueVal;
+      if (dd) {
+        if (sdEl && !sdEl.value) sdEl.value = dd;
+        if (stEl && dt && sdEl && sdEl.value === dd && !stEl.value) stEl.value = dt;
+        if (remEl && !remEl.value && dt) remEl.value = dd + 'T' + dt;
       }
       checkSlotConflict('qa');
     }
     function tmQuickDate(mode) {
       const now = new Date();
-      let val = '';
-      if (mode === 'today18') val = STATE.todayStr + 'T18:00';
-      else if (mode === 'tomorrow') val = toLocalIso(new Date(now.getTime() + 86400000)).slice(0, 10) + 'T09:00';
+      let dVal = '';
+      if (mode === 'today18') dVal = STATE.todayStr;
+      else if (mode === 'tomorrow') dVal = toLocalIso(new Date(now.getTime() + 86400000)).slice(0, 10);
       else if (mode === 'nextmon') {
         const d = new Date(now);
         const add = ((8 - d.getDay()) % 7) || 7;
         d.setDate(d.getDate() + add);
-        val = toLocalIso(d).slice(0, 10) + 'T10:00';
+        dVal = toLocalIso(d).slice(0, 10);
       }
-      const stEl = document.getElementById('tm-start');
+      const sdEl = document.getElementById('tm-start-date');
+      const stEl = document.getElementById('tm-start-time');
+      const ddEl = document.getElementById('tm-due-date');
+      const dtEl = document.getElementById('tm-due-time');
       const remEl = document.getElementById('tm-remind');
-      if (stEl) stEl.value = val;
-      document.getElementById('tm-due').value = val;
-      if (remEl) remEl.value = val;
-      tmSaveMeta(true);
+      if (sdEl) sdEl.value = dVal;
+      if (ddEl) ddEl.value = dVal;
+      if (!dVal) {
+        if (stEl) stEl.value = '';
+        if (dtEl) dtEl.value = '';
+        if (remEl) remEl.value = '';
+      } else if (stEl && stEl.value && remEl) {
+        remEl.value = dVal + 'T' + stEl.value;
+      }
+      tmSaveMeta(Boolean(!dVal || (stEl && stEl.value)));
       checkSlotConflict('tm');
     }
     function tmQuickPeriod(days) {
-      const startEl = document.getElementById('tm-start');
-      const dueEl = document.getElementById('tm-due');
-      const remEl = document.getElementById('tm-remind');
-      const baseDate = (startEl && startEl.value)
-        ? new Date(startEl.value + ':00' + STATE.tzOffset)
-        : new Date(STATE.todayStr + 'T09:00:00' + STATE.tzOffset);
+      const sdEl = document.getElementById('tm-start-date');
+      const ddEl = document.getElementById('tm-due-date');
+      const baseDate = (sdEl && sdEl.value)
+        ? new Date(sdEl.value + 'T12:00:00' + STATE.tzOffset)
+        : new Date(STATE.todayStr + 'T12:00:00' + STATE.tzOffset);
       const endDate = new Date(baseDate.getTime() + Math.max(1, days - 1) * 86400000);
-      const startVal = (startEl && startEl.value) ? startEl.value : (toLocalIso(baseDate).slice(0, 10) + 'T09:00');
-      if (startEl) startEl.value = startVal;
-      if (dueEl) dueEl.value = toLocalIso(endDate).slice(0, 10) + 'T18:00';
-      if (remEl && !remEl.value) remEl.value = startVal;
-      tmSaveMeta(true);
+      if (sdEl && !sdEl.value) sdEl.value = toLocalIso(baseDate).slice(0, 10);
+      if (ddEl) ddEl.value = toLocalIso(endDate).slice(0, 10);
+      tmSaveMeta(false);
       toast('📆 Период установлен: ' + days + ' дн.');
     }
     function tmQuickRemind(minutesBefore) {
@@ -2825,10 +2894,13 @@
         tmSaveMeta(true);
         return;
       }
-      const startVal = (document.getElementById('tm-start') || {}).value || '';
-      const dueVal = document.getElementById('tm-due').value;
-      const baseStr = startVal || dueVal;
-      const base = baseStr ? new Date(baseStr + ':00' + STATE.tzOffset) : new Date(Date.now() + 3600000);
+      const sd = (document.getElementById('tm-start-date') || {}).value || '';
+      const st = (document.getElementById('tm-start-time') || {}).value || '';
+      const dd = (document.getElementById('tm-due-date') || {}).value || '';
+      const dt = (document.getElementById('tm-due-time') || {}).value || '';
+      const dStr = sd || dd;
+      const tStr = st || dt || '09:00';
+      const base = dStr ? new Date(dStr + 'T' + tStr + ':00' + STATE.tzOffset) : new Date(Date.now() + 3600000);
       if (isNaN(base.getTime())) return toast('Сначала выбери дату задачи');
       const target = new Date(base.getTime() - minutesBefore * 60000);
       document.getElementById('tm-remind').value = toLocalIso(target).slice(0, 16);
@@ -2837,8 +2909,8 @@
     function tmSaveMeta(explicitRemind) {
       const id = document.getElementById('tm-id').value;
       if (!id || String(id).startsWith('TMP-')) return toast('⏳ Синхронизирую новую задачу...');
-      const startLocal = (document.getElementById('tm-start') || {}).value || '';
-      const dueLocal = document.getElementById('tm-due').value;
+      const startIso = combineDateTimeIso((document.getElementById('tm-start-date') || {}).value, (document.getElementById('tm-start-time') || {}).value);
+      const dueIso = combineDateTimeIso((document.getElementById('tm-due-date') || {}).value, (document.getElementById('tm-due-time') || {}).value);
       const remLocal = document.getElementById('tm-remind').value;
       const recSel = document.getElementById('tm-rec').value;
       const recVal = recSel === 'custom' ? ('every:' + Math.max(1, parseInt(document.getElementById('tm-rec-days').value, 10) || 1)) : recSel;
@@ -2855,8 +2927,8 @@
         stage: stageVal,
         status: isDoneStage ? 'done' : 'open',
         is_done_column: isDoneStage,
-        start_iso: startLocal ? (startLocal + ':00' + STATE.tzOffset) : '',
-        due_iso: dueLocal ? (dueLocal + ':00' + STATE.tzOffset) : '',
+        start_iso: startIso,
+        due_iso: dueIso,
         deadline_iso: (document.getElementById('tm-deadline') && document.getElementById('tm-deadline').value) ? (document.getElementById('tm-deadline').value + 'T23:59:00' + STATE.tzOffset) : '',
         labels: (document.getElementById('tm-labels') && document.getElementById('tm-labels').value)
           ? document.getElementById('tm-labels').value.split(',').map(x => x.trim()).filter(Boolean)
@@ -3435,7 +3507,8 @@ loadDashboard(false);
           <div id="ic-nlp-${esc(colId)}" class="nlp-preview"></div>
           <textarea id="ic-desc-${esc(colId)}" class="ic-desc" rows="1" placeholder="Описание"></textarea>
           <div class="ic-chips">
-            <input id="ic-due-${esc(colId)}" type="datetime-local" title="Срок" />
+            <input id="ic-due-date-${esc(colId)}" type="date" title="Дата (время необяз.)" />
+            <input id="ic-due-time-${esc(colId)}" type="time" style="width:86px;" title="Время (необяз.)" />
             <select id="ic-pri-${esc(colId)}"><option value="P3">🚩 P3</option><option value="P1">🔴 P1</option><option value="P2">🟠 P2</option><option value="P4">⚪ P4</option></select>
             <select id="ic-tp-${esc(colId)}"><option value="">⏱ Горизонт</option><option value="now">🔥 Горит</option><option value="week">🗓 Неделя</option><option value="month">📆 Месяц</option><option value="later">🧊 Потом</option></select>
             <select id="ic-rec-${esc(colId)}"><option value="none">🔁 Повтор</option><option value="daily">Каждый день</option><option value="weekdays">По будням</option><option value="weekly">Каждую неделю</option><option value="monthly">Каждый месяц</option></select>
@@ -3990,18 +4063,27 @@ loadDashboard(false);
     }
     function bookFreeSlot(startIso, maxMinutes) {
       openQuickAdd();
-      document.getElementById('qa-due').value = startIso.slice(0, 16);
+      const sp = splitIsoDateTime(startIso);
+      const sd = document.getElementById('qa-start-date'); if (sd) sd.value = sp.d;
+      const st = document.getElementById('qa-start-time'); if (st) st.value = sp.t;
+      const dd = document.getElementById('qa-due-date'); if (dd) dd.value = sp.d;
+      const dt = document.getElementById('qa-due-time'); if (dt) dt.value = sp.t;
       checkSlotConflict('qa');
-      toast('📅 Слот ' + startIso.slice(11, 16) + ' выбран (свободно ' + maxMinutes + ' мин)');
+      toast('📅 Слот ' + (sp.t || sp.d) + ' выбран (свободно ' + maxMinutes + ' мин)');
     }
     function applySuggestedSlot(mode, startIso) {
-      const inpId = mode === 'tm' ? 'tm-due' : 'qa-due';
-      const el = document.getElementById(inpId);
-      if (!el) return;
-      el.value = startIso.slice(0, 16);
+      const sp = splitIsoDateTime(startIso);
+      const dd = document.getElementById(mode + '-due-date');
+      const dt = document.getElementById(mode + '-due-time');
+      const sd = document.getElementById(mode + '-start-date');
+      const st = document.getElementById(mode + '-start-time');
+      if (dd) dd.value = sp.d;
+      if (dt) dt.value = sp.t;
+      if (sd) sd.value = sp.d;
+      if (st) st.value = sp.t;
       if (mode === 'tm') tmSaveMeta(false);
       checkSlotConflict(mode);
-      toast('✨ Перенесено на свободное окно ' + startIso.slice(11, 16));
+      toast('✨ Перенесено на свободное окно ' + (sp.t || sp.d));
     }
     function renderConflictBox(mode, res) {
       const box = document.getElementById(mode + '-conflict');
@@ -4024,10 +4106,11 @@ loadDashboard(false);
       box.innerHTML = itemsHtml + sugHtml;
     }
     function checkSlotConflict(mode) {
-      const dueVal = (document.getElementById(mode + '-due') || {}).value || '';
+      const dVal = (document.getElementById(mode + '-due-date') || {}).value || '';
+      const tVal = (document.getElementById(mode + '-due-time') || {}).value || '';
       const box = document.getElementById(mode + '-conflict');
-      if (!dueVal) { if (box) { box.className = 'conflict-banner'; box.innerHTML = ''; } return; }
-      const dueIso = dueVal + ':00' + STATE.tzOffset;
+      if (!dVal || !tVal) { if (box) { box.className = 'conflict-banner'; box.innerHTML = ''; } return; }
+      const dueIso = dVal + 'T' + tVal + ':00' + STATE.tzOffset;
       const dur = mode === 'tm' ? Number((document.getElementById('tm-dur') || {}).value || 30) : 30;
       const excludeId = mode === 'tm' ? ((document.getElementById('tm-id') || {}).value || '') : '';
 
@@ -5743,6 +5826,12 @@ loadDashboard(false);
         saveLocalCache(); closeModal('bp-modal-bg'); render();
         toast('📐 Создано якорей без дублей: ' + (res ? res.created : 0));
       }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiApplyWeekBlueprint(ACCESS_KEY, toCreate);
+    }
+
+    function openQuickAddForDate(isoDay) {
+      openQuickAdd();
+      const sd = document.getElementById('qa-start-date'); if (sd) sd.value = isoDay;
+      const dd = document.getElementById('qa-due-date'); if (dd) dd.value = isoDay;
     }
 
     setTimeout(checkDeepLinkHash, 600);
