@@ -258,16 +258,32 @@
     .modal-bg.open { display: flex; }
     .task-modal {
       background: var(--bg); border: 1px solid var(--border-strong); border-radius: 12px;
-      width: 100%; max-width: 820px; max-height: 88vh; overflow: hidden; box-shadow: var(--shadow);
+      width: min(92vw, 960px); max-width: 96vw; max-height: 90vh; overflow: hidden; box-shadow: var(--shadow);
       display: flex; flex-direction: column;
     }
     .tm-bar {
       display: flex; align-items: center; justify-content: space-between; padding: 10px 16px;
-      border-bottom: 1px solid var(--border); font-size: 12.5px; color: var(--text-2);
+      border-bottom: 1px solid var(--border); font-size: 12.5px; color: var(--text-2); flex-shrink: 0;
     }
-    .tm-grid { display: grid; grid-template-columns: 1fr 255px; overflow-y: auto; flex: 1; }
-    .tm-left { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; border-right: 1px solid var(--border); }
-    .tm-right { padding: 14px 16px; background: var(--sidebar); display: flex; flex-direction: column; gap: 12px; }
+    .tm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 316px; overflow-y: auto; flex: 1; min-height: 0; }
+    .tm-left { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; border-right: 1px solid var(--border); min-width: 0; }
+    .tm-right { padding: 14px 16px; background: var(--sidebar); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    input[type="date"], input[type="time"], input[type="datetime-local"] {
+      font-variant-numeric: tabular-nums;
+    }
+    .dt-row { display: flex; gap: 4px; align-items: center; }
+    .dt-date { flex: 1 1 136px; min-width: 136px; padding: 6px 7px; }
+    .dt-time { width: 88px; flex: 0 0 88px; padding: 6px 5px; }
+    @media (min-width: 861px) {
+      .task-modal {
+        resize: both; overflow: hidden;
+        min-width: 660px; min-height: 420px; max-width: 96vw; max-height: 94vh;
+      }
+      .sm-modal {
+        resize: both; overflow: auto;
+        min-width: 380px; min-height: 220px; max-width: 96vw; max-height: 94vh;
+      }
+    }
     .tm-title-row { display: flex; gap: 10px; align-items: flex-start; }
     .tm-title {
       flex: 1; font-size: 18px; font-weight: 600; border: 1px solid transparent;
@@ -285,7 +301,7 @@
     /* Small Modal (Project / Quick Add) */
     .sm-modal {
       background: var(--sidebar); border: 1px solid var(--border-strong); border-radius: 12px;
-      padding: 16px; width: 100%; max-width: 480px; box-shadow: var(--shadow);
+      padding: 16px; width: min(92vw, 560px); max-width: 96vw; box-shadow: var(--shadow);
       display: flex; flex-direction: column; gap: 11px;
     }
     .sm-modal h3 { margin: 0; font-size: 16px; }
@@ -472,8 +488,9 @@
       /* Bottom-Sheet Modals */
       .modal-bg { align-items: flex-end; padding: 0; }
       .task-modal, .sm-modal {
-        border-radius: 18px 18px 0 0; width: 100%; max-width: 100%;
-        max-height: 93dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+        border-radius: 18px 18px 0 0; width: 100% !important; height: auto !important;
+        max-width: 100% !important; max-height: 93dvh; resize: none !important;
+        overflow-y: auto; -webkit-overflow-scrolling: touch;
         padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
       }
       .tm-bar {
@@ -961,7 +978,7 @@
   <!-- Todoist Split-Pane Task Detail Modal -->
   <div id="task-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('task-modal-bg')">
     <div class="task-modal">
-      <div class="tm-bar">
+      <div class="tm-bar" ondblclick="resetTaskModalSize()" title="Потяни за правый нижний угол, чтобы изменить размер · Двойной клик — сбросить">
         <span id="tm-crumb">📁 Проект</span>
         <button class="icon-btn" onclick="closeModal('task-modal-bg')">✕</button>
       </div>
@@ -1010,9 +1027,12 @@
             </div>
           </div>
           <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="attr-lbl" style="margin:0;">Подзадачи (чек-лист) <span id="tm-sub-cnt"></span></span>
-              <button id="btn-ai-split" class="btn btn-sm" onclick="tmAiBreakdown()" title="Gemini разобьёт задачу на 3–5 шагов, начиная с простого на 5 минут">✨ Разбить на шаги (AI)</button>
+              <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+                <button id="btn-toggle-done-subs" class="btn btn-sm btn-ghost" style="display:none;" onclick="toggleHideDoneSubs()" title="Скрыть или показать выполненные подзадачи"></button>
+                <button id="btn-ai-split" class="btn btn-sm" onclick="tmAiBreakdown()" title="Gemini разобьёт задачу на 3–5 шагов, начиная с простого на 5 минут">✨ Разбить на шаги (AI)</button>
+              </div>
             </div>
             <div class="prog-bar"><div id="tm-prog" class="prog-fill" style="width:0%"></div></div>
             <div id="tm-subs" style="display:flex;flex-direction:column;gap:6px;margin-top:10px;"></div>
@@ -1037,18 +1057,18 @@
             <div style="display:flex;flex-direction:column;gap:5px;">
               <div>
                 <span class="attr-lbl" style="margin-bottom:2px;">📆 Начало (время необяз.)</span>
-                <div style="display:flex;gap:4px;align-items:center;">
-                  <input id="tm-start-date" type="date" style="flex:1;min-width:0;" onchange="tmOnStartChange()" />
-                  <input id="tm-start-time" type="time" style="width:94px;" title="Время (оставь пустым — только дата)" onchange="tmOnStartChange()" />
-                  <button class="icon-btn" style="width:24px;height:24px;font-size:11px;" title="Убрать время (оставить только дату)" onclick="tmClearTime('start')">✕</button>
+                <div class="dt-row">
+                  <input id="tm-start-date" class="dt-date" type="date" onchange="tmOnStartChange()" />
+                  <input id="tm-start-time" class="dt-time" type="time" title="Время (оставь пустым — только дата)" onchange="tmOnStartChange()" />
+                  <button class="icon-btn" style="width:24px;height:24px;flex:0 0 24px;font-size:11px;" title="Убрать время (оставить только дату)" onclick="tmClearTime('start')">✕</button>
                 </div>
               </div>
               <div>
                 <span class="attr-lbl" style="margin-bottom:2px;">🏁 Конец (время необяз.)</span>
-                <div style="display:flex;gap:4px;align-items:center;">
-                  <input id="tm-due-date" type="date" style="flex:1;min-width:0;" onchange="tmOnDueChange()" />
-                  <input id="tm-due-time" type="time" style="width:94px;" title="Время (оставь пустым — только дата)" onchange="tmOnDueChange()" />
-                  <button class="icon-btn" style="width:24px;height:24px;font-size:11px;" title="Убрать время (оставить только дату)" onclick="tmClearTime('due')">✕</button>
+                <div class="dt-row">
+                  <input id="tm-due-date" class="dt-date" type="date" onchange="tmOnDueChange()" />
+                  <input id="tm-due-time" class="dt-time" type="time" title="Время (оставь пустым — только дата)" onchange="tmOnDueChange()" />
+                  <button class="icon-btn" style="width:24px;height:24px;flex:0 0 24px;font-size:11px;" title="Убрать время (оставить только дату)" onclick="tmClearTime('due')">✕</button>
                 </div>
               </div>
             </div>
@@ -1193,16 +1213,16 @@
       <div class="row">
         <div>
           <span class="attr-lbl">📆 Начало (время необяз.)</span>
-          <div style="display:flex;gap:4px;">
-            <input id="qa-start-date" type="date" style="flex:1;min-width:0;" onchange="qaOnStartChange()" />
-            <input id="qa-start-time" type="time" style="width:94px;" title="Время (необяз.)" onchange="qaOnStartChange()" />
+          <div class="dt-row">
+            <input id="qa-start-date" class="dt-date" type="date" onchange="qaOnStartChange()" />
+            <input id="qa-start-time" class="dt-time" type="time" title="Время (необяз.)" onchange="qaOnStartChange()" />
           </div>
         </div>
         <div>
           <span class="attr-lbl">🏁 Конец (время необяз.)</span>
-          <div style="display:flex;gap:4px;">
-            <input id="qa-due-date" type="date" style="flex:1;min-width:0;" onchange="qaOnDueChange()" />
-            <input id="qa-due-time" type="time" style="width:94px;" title="Время (необяз.)" onchange="qaOnDueChange()" />
+          <div class="dt-row">
+            <input id="qa-due-date" class="dt-date" type="date" onchange="qaOnDueChange()" />
+            <input id="qa-due-time" class="dt-time" type="time" title="Время (необяз.)" onchange="qaOnDueChange()" />
           </div>
         </div>
       </div>
@@ -1248,7 +1268,7 @@
 
   <!-- Knowledge Base Note Preview Modal -->
   <div id="kb-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('kb-modal-bg')">
-    <div class="sm-modal" style="max-width:560px;">
+    <div class="sm-modal" style="width:min(92vw,560px);">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
         <div>
           <h3 id="kbm-title">Заметка</h3>
@@ -1263,7 +1283,7 @@
 
   <!-- Project / Checklist Templates Modal -->
   <div id="tpl-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('tpl-modal-bg')">
-    <div class="sm-modal" style="max-width:580px;max-height:88dvh;overflow-y:auto;">
+    <div class="sm-modal" style="width:min(92vw,580px);max-height:88dvh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3>📋 Шаблоны проектов и чек-листов</h3>
         <button class="icon-btn" onclick="closeModal('tpl-modal-bg')">✕</button>
@@ -1294,7 +1314,7 @@
 
   <!-- Ideal Week Blueprint Modal (Morgen Frames & Routines) -->
   <div id="bp-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('bp-modal-bg')">
-    <div class="sm-modal" style="max-width:580px;max-height:88dvh;overflow-y:auto;">
+    <div class="sm-modal" style="width:min(92vw,580px);max-height:88dvh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3>📐 Скелет идеальной недели</h3>
         <button class="icon-btn" onclick="closeModal('bp-modal-bg')">✕</button>
@@ -1334,7 +1354,7 @@
 
   <!-- Sunsama Daily Planning & Shutdown Ritual Modal -->
   <div id="ritual-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('ritual-modal-bg')">
-    <div class="sm-modal" style="max-width:580px;max-height:88dvh;overflow-y:auto;">
+    <div class="sm-modal" style="width:min(92vw,580px);max-height:88dvh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <h3 id="ritual-title">🌅 Ритуал дня (Sunsama)</h3>
         <div style="display:flex;gap:5px;align-items:center;">
@@ -1350,7 +1370,7 @@
 
   <!-- Next Best Task (Taskwarrior Urgency) Modal -->
   <div id="next-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('next-modal-bg')">
-    <div class="sm-modal" style="max-width:500px;">
+    <div class="sm-modal" style="width:min(92vw,500px);">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3>🎯 Главная задача прямо сейчас</h3>
         <button class="icon-btn" onclick="closeModal('next-modal-bg')">✕</button>
@@ -1369,7 +1389,7 @@
 
   <!-- Productivity / Karma + Todoist Import/Export Modal -->
   <div id="karma-modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal('karma-modal-bg')">
-    <div class="sm-modal" style="max-width:560px;max-height:88dvh;overflow-y:auto;">
+    <div class="sm-modal" style="width:min(92vw,560px);max-height:88dvh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3>📊 Продуктивность (Карма) и Импорт</h3>
         <button class="icon-btn" onclick="closeModal('karma-modal-bg')">✕</button>
@@ -1578,9 +1598,65 @@
       archiveTasks: [], archiveCount: 0, archiveLoaded: false, archiveLoading: false,
       attachments: [], savedFilters: [], favorites: [], productivityStats: null,
       weekBlueprint: [], tlMode: '3day', tlAnchor: '',
-      activeFilterId: '', showProjectDone: false, bulkMode: false, bulkIds: {},
+      activeFilterId: '', showProjectDone: false, hideDoneSubs: (localStorage.getItem('tm_hide_done_subs') === '1'),
+      bulkMode: false, bulkIds: {},
       calMode: 'week', calAnchor: '', commentsCache: {}
     };
+
+    function toggleHideDoneSubs(ev) {
+      if (ev) ev.stopPropagation();
+      STATE.hideDoneSubs = !STATE.hideDoneSubs;
+      try { localStorage.setItem('tm_hide_done_subs', STATE.hideDoneSubs ? '1' : '0'); } catch (_) {}
+      const tid = document.getElementById('tm-id') ? document.getElementById('tm-id').value : '';
+      const bg = document.getElementById('task-modal-bg');
+      if (tid && bg && bg.classList.contains('open')) {
+        const t = STATE.tasks.find(x => x.id === tid);
+        if (t) fillTaskModal(t);
+      }
+      render();
+    }
+
+    function applySavedTaskModalSize() {
+      if (window.innerWidth <= 860) return;
+      const el = document.querySelector('#task-modal-bg .task-modal');
+      if (!el) return;
+      try {
+        const raw = localStorage.getItem('tm_task_modal_size');
+        if (!raw) return;
+        const sz = JSON.parse(raw);
+        if (sz && sz.w >= 660 && sz.w <= window.innerWidth * 0.96) el.style.width = Math.round(sz.w) + 'px';
+        if (sz && sz.h >= 420 && sz.h <= window.innerHeight * 0.94) el.style.height = Math.round(sz.h) + 'px';
+      } catch (_) {}
+    }
+
+    function resetTaskModalSize() {
+      const el = document.querySelector('#task-modal-bg .task-modal');
+      if (el) { el.style.width = ''; el.style.height = ''; }
+      try { localStorage.removeItem('tm_task_modal_size'); } catch (_) {}
+      toast('Размер окна сброшен');
+    }
+
+    (function initModalResizeSaver() {
+      const el = document.querySelector('#task-modal-bg .task-modal');
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      let tmr = null;
+      const ro = new ResizeObserver(() => {
+        if (window.innerWidth <= 860) return;
+        const bg = document.getElementById('task-modal-bg');
+        if (!bg || !bg.classList.contains('open')) return;
+        if (!el.style.width && !el.style.height) return;
+        clearTimeout(tmr);
+        tmr = setTimeout(() => {
+          try {
+            localStorage.setItem('tm_task_modal_size', JSON.stringify({
+              w: Math.round(el.offsetWidth),
+              h: Math.round(el.offsetHeight)
+            }));
+          } catch (_) {}
+        }, 180);
+      });
+      ro.observe(el);
+    })();
     let POMO = { seconds: 1500, running: false, timer: null, taskTitle: '' };
 
     if (window.Telegram && window.Telegram.WebApp) {
@@ -2544,6 +2620,7 @@
       const projOpts = STATE.projectsFull.map(p => `<option value="${esc(p.name)}">${esc(getProjectPath(p.slug).map(x => x.name).join(' / '))}</option>`).join('');
       document.getElementById('tm-project').innerHTML = projOpts || '<option value="Inbox">Inbox</option>';
       fillTaskModal(t);
+      applySavedTaskModalSize();
       document.getElementById('task-modal-bg').classList.add('open');
       try { checkSlotConflict('tm'); } catch (e) { console.warn('checkSlotConflict:', e); }
     }
@@ -2617,7 +2694,19 @@
       renderTaskAttachmentsUi(t.id);
       document.getElementById('tm-sub-cnt').textContent = subs.length ? (doneCnt + '/' + subs.length) : '';
       document.getElementById('tm-prog').style.width = subs.length ? Math.round(doneCnt * 100 / subs.length) + '%' : '0%';
-      document.getElementById('tm-subs').innerHTML = subs.map(s => {
+      const hideBtn = document.getElementById('btn-toggle-done-subs');
+      if (hideBtn) {
+        if (doneCnt > 0) {
+          hideBtn.style.display = '';
+          hideBtn.textContent = STATE.hideDoneSubs ? ('👁 Показать вып. (' + doneCnt + ')') : ('🙈 Скрыть вып. (' + doneCnt + ')');
+        } else {
+          hideBtn.style.display = 'none';
+        }
+      }
+      const visibleModalSubs = STATE.hideDoneSubs
+        ? subs.filter(s => !s.done || STATE.editingSubKey === (t.id + ':' + s.id))
+        : subs;
+      const subsHtml = visibleModalSubs.map(s => {
         const isEdit = STATE.editingSubKey === (t.id + ':' + s.id);
         const subAtts = (STATE.attachments || []).filter(a => a.task_id === t.id && a.subtask_id === s.id);
         const badges = [
@@ -2638,9 +2727,9 @@
             <div class="row">
               <div>
                 <span class="attr-lbl">📅 Дата подзадачи</span>
-                <div style="display:flex;gap:4px;">
-                  <input id="sub-ed-date-${esc(s.id)}" type="date" value="${esc(subDueDate)}" style="flex:1;min-width:0;" onchange="subOnDateChange('${escJs(s.id)}')" />
-                  <input id="sub-ed-time-${esc(s.id)}" type="time" value="${esc(subDueTime)}" style="width:92px;" title="Время (по умолч. 09:00)" onchange="subOnDateChange('${escJs(s.id)}')" />
+                <div class="dt-row">
+                  <input id="sub-ed-date-${esc(s.id)}" class="dt-date" type="date" value="${esc(subDueDate)}" onchange="subOnDateChange('${escJs(s.id)}')" />
+                  <input id="sub-ed-time-${esc(s.id)}" class="dt-time" type="time" value="${esc(subDueTime)}" title="Время (по умолч. 09:00)" onchange="subOnDateChange('${escJs(s.id)}')" />
                 </div>
               </div>
               <div><span class="attr-lbl">🔔 Напоминание (TG)</span><input id="sub-ed-rem-${esc(s.id)}" type="datetime-local" value="${esc(s.remind_at_iso ? s.remind_at_iso.slice(0,16) : '')}" style="width:100%" /></div>
@@ -2697,6 +2786,10 @@
             ${editorHtml}
           </div>`;
       }).join('');
+      const hiddenNote = (STATE.hideDoneSubs && doneCnt > 0)
+        ? `<div style="font-size:12px;color:var(--muted);padding:4px 2px;cursor:pointer;" onclick="toggleHideDoneSubs()">🙈 Скрыто выполненных подзадач: ${doneCnt} · <span style="text-decoration:underline;">Показать</span></div>`
+        : '';
+      document.getElementById('tm-subs').innerHTML = subsHtml + hiddenNote;
 
       // Google Workspace block (Meet + Share + Invite Colleagues + Calendar + Docs)
       const meetShareText = '📹 Приглашение на встречу: «' + (t.title || 'Google Meet') + '»' +
@@ -3473,9 +3566,11 @@ loadDashboard(false);
               ${isDone ? `<button class="btn btn-sm" style="padding:1px 6px;font-size:11px;line-height:1.3;" title="Отправить эту задачу в архив" onclick="archiveSingleTask('${escJs(t.id)}', event)">📦 В архив</button>` : ''}
               ${showProj ? `<span class="m-item" style="margin-left:auto;"># ${esc(t.project)}</span>` : ''}
             </div>
-            ${expanded && subs.length ? `
+            ${expanded && subs.length ? (() => {
+              const cardSubs = STATE.hideDoneSubs ? subs.filter(s => !s.done) : subs;
+              return `
               <div class="card-inline-subs" onclick="event.stopPropagation()">
-                ${subs.slice(0, 4).map(s => {
+                ${cardSubs.slice(0, 4).map(s => {
                   const subDate = s.due_iso ? `<span style="font-size:11px;color:var(--tomorrow);margin-left:auto;white-space:nowrap;">📅 ${esc(s.due_iso.slice(5,10))}</span>` : '';
                   return `
                   <div class="sub-row ${s.done ? 'done' : ''}" style="align-items:flex-start;gap:6px;">
@@ -3484,8 +3579,10 @@ loadDashboard(false);
                     ${subDate}
                   </div>`;
                 }).join('')}
-                ${subs.length > 4 ? `<div style="font-size:11.5px;color:var(--muted);padding-left:20px;cursor:pointer;" onclick="openTaskModal('${escJs(t.id)}')">… ещё ${subs.length - 4} подзадач</div>` : ''}
-              </div>` : ''}
+                ${cardSubs.length > 4 ? `<div style="font-size:11.5px;color:var(--muted);padding-left:20px;cursor:pointer;" onclick="openTaskModal('${escJs(t.id)}')">… ещё ${cardSubs.length - 4} подзадач</div>` : ''}
+                ${doneSub > 0 ? `<div style="font-size:11px;color:var(--muted);padding-left:20px;cursor:pointer;margin-top:2px;" onclick="toggleHideDoneSubs(event)">${STATE.hideDoneSubs ? ('👁 Показать выполненные (' + doneSub + ')') : ('🙈 Скрыть выполненные (' + doneSub + ')')}</div>` : ''}
+              </div>`;
+            })() : ''}
             ${mobMoveHtml}
           </div>
           <div class="card-hover-act" onclick="event.stopPropagation()">
