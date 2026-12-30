@@ -2113,9 +2113,28 @@
         .apiGetDashboard(ACCESS_KEY);
     }
 
+    function isInboxTask(t) {
+      const p = String((t && t.project) || '').trim().toLowerCase();
+      return !p || p === 'inbox' || p === 'входящие';
+    }
+    function quickAssignProject(taskId, projName, ev) {
+      if (ev) ev.stopPropagation();
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t || !projName) return;
+      t.project = projName;
+      saveLocalCache(); renderProjectTree(); render();
+      toast('📁 Перенесено в «' + projName + '»');
+      google.script.run.withFailureHandler(e => toast('Ошибка: ' + e.message))
+        .apiUpdateTask(ACCESS_KEY, taskId, { project: projName });
+    }
     function renderProjectTree() {
       const container = document.getElementById('project-tree');
-      const roots = STATE.projectsFull.filter(p => !p.parent_slug || !STATE.projectsFull.some(x => x.slug === p.parent_slug));
+      const roots = STATE.projectsFull.filter(p => {
+        const sl = String(p.slug || '').toLowerCase();
+        const nm = String(p.name || '').trim().toLowerCase();
+        if (sl === 'inbox' || nm === 'inbox' || nm === 'входящие') return false;
+        return !p.parent_slug || !STATE.projectsFull.some(x => x.slug === p.parent_slug);
+      });
       let html = '';
       function walk(proj, depth) {
         const active = STATE.projectSlug === proj.slug ? 'active' : '';
@@ -3778,7 +3797,7 @@ loadDashboard(false);
 
       document.getElementById('cnt-all').textContent = open.length || '';
       document.getElementById('cnt-today').textContent = open.filter(t => String(t.is_habit).toLowerCase() !== 'true' && !t.waiting_for && !isTaskInMutedCol(t) && t.due_iso && t.due_iso.slice(0,10) <= STATE.todayStr).length || '';
-      document.getElementById('cnt-inbox').textContent = open.filter(t => !t.due_iso && !t.waiting_for && !isTaskInMutedCol(t) && String(t.is_habit).toLowerCase() !== 'true').length || '';
+      document.getElementById('cnt-inbox').textContent = open.filter(t => isInboxTask(t)).length || '';
       document.getElementById('cnt-week').textContent = open.filter(t => !isTaskInMutedCol(t) && t.due_iso && t.due_iso.slice(0,10) <= weekLimit).length || '';
       const cw = document.getElementById('cnt-waiting'); if (cw) cw.textContent = open.filter(t => !!t.waiting_for || isTaskInMutedCol(t)).length || '';
       const ch = document.getElementById('cnt-habits'); if (ch) ch.textContent = open.filter(t => String(t.is_habit).toLowerCase() === 'true').length || '';
@@ -3986,7 +4005,7 @@ loadDashboard(false);
         renderArchiveView(q);
         return;
       }
-      else if (STATE.view === 'inbox') list = list.filter(t => t.status !== 'done' && !t.due_iso && !t.waiting_for && !isTaskInMutedCol(t) && String(t.is_habit).toLowerCase() !== 'true');
+      else if (STATE.view === 'inbox') list = list.filter(t => t.status !== 'done' && isInboxTask(t));
       else if (STATE.view === 'upcoming') list = list.filter(t => t.status !== 'done' && !isTaskInMutedCol(t) && t.due_iso && t.due_iso.slice(0,10) <= weekLimit);
       else if (STATE.view === 'waiting') list = list.filter(t => t.status !== 'done' && (!!t.waiting_for || isTaskInMutedCol(t)));
       else if (STATE.view === 'habits') list = list.filter(t => t.status !== 'done' && String(t.is_habit).toLowerCase() === 'true');
@@ -3999,8 +4018,25 @@ loadDashboard(false);
            </div>`
         : '';
 
-      container.innerHTML = '<div class="list-wrap">' + doneBanner +
-        (list.length ? '<div class="col-cards">' + list.map(t => renderCard(t, false)).join('') + '</div>' : '<div class="empty">В этом разделе пока нет задач.</div>') +
+      const inboxBanner = (STATE.view === 'inbox')
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin-bottom:10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;flex-wrap:wrap;">
+             <span style="font-size:13px;color:var(--text-2);">📥 <b>Входящие</b> — сюда попадают только задачи <b>без проекта</b>. Распредели их по проектам в 1 клик, чтобы держать Входящие пустыми.</span>
+           </div>`
+        : '';
+      const inboxProjects = (STATE.view === 'inbox')
+        ? STATE.projectsFull.filter(p => { const s = String(p.slug || '').toLowerCase(); const n = String(p.name || '').trim().toLowerCase(); return s !== 'inbox' && n !== 'inbox' && n !== 'входящие'; })
+        : [];
+      const renderListItem = (t) => {
+        if (STATE.view !== 'inbox' || !inboxProjects.length) return renderCard(t, false);
+        const triageHtml = `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:4px 10px 8px 34px;margin-top:-4px;" onclick="event.stopPropagation()">
+          <span style="font-size:11px;color:var(--muted);">В проект:</span>
+          ${inboxProjects.map(p => `<button class="btn btn-sm" style="padding:2px 7px;font-size:11px;" onclick="quickAssignProject('${escJs(t.id)}','${escJs(p.name)}',event)">${esc(p.icon || '📁')} ${esc(p.name)}</button>`).join('')}
+        </div>`;
+        return `<div style="display:flex;flex-direction:column;">${renderCard(t, false)}${triageHtml}</div>`;
+      };
+
+      container.innerHTML = '<div class="list-wrap">' + doneBanner + inboxBanner +
+        (list.length ? '<div class="col-cards">' + list.map(renderListItem).join('') + '</div>' : `<div class="empty">${STATE.view === 'inbox' ? '🎉 Входящие пусты — все задачи распределены по проектам!' : 'В этом разделе пока нет задач.'}</div>`) +
         (STATE.view !== 'done' ? '<div style="margin-top:8px;">' + renderColComposer(firstId) + '</div>' : '') +
         '</div>';
     }
