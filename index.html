@@ -576,6 +576,9 @@
     .m-wait { color: var(--p2); font-weight: 500; }
     .m-ctx { color: var(--p3); }
     .m-habit { color: var(--ok); font-weight: 600; }
+    .m-rec { background: rgba(99,102,241,0.18); color: #a5b4fc; padding: 1px 7px; border-radius: 99px; font-weight: 600; font-size: 11px; white-space: nowrap; }
+    .m-rec .rec-ico { font-size: 13px; font-weight: 800; line-height: 1; }
+    .m-dup { background: rgba(245,158,11,0.18); color: #fbbf24; padding: 1px 7px; border-radius: 99px; font-weight: 600; font-size: 11px; cursor: help; }
     .m-stale { color: var(--muted); }
     @media (max-width: 860px) {
       .pomo-float { left: 12px; right: 80px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); justify-content: space-between; }
@@ -888,7 +891,7 @@
           </div>
           <button class="btn btn-sm btn-primary" onclick="showNextBestTask()" title="Taskwarrior Urgency: выбрать главную задачу прямо сейчас">🎯 Что сейчас?</button>
           <button id="btn-mob-filters" class="btn btn-sm mob-filter-toggle" onclick="toggleMobFilters()">⚙️ Фильтры</button>
-          <input id="search-input" type="search" placeholder="Поиск... (/)" oninput="render()" style="width:170px;" />
+          <input id="search-input" type="search" placeholder="Поиск... (/)" oninput="renderDebounced()" style="width:170px;" />
           <button id="btn-kb-add" class="btn btn-primary" style="display:none;" onclick="toggleKbPanel()">+ В Базу знаний</button>
         </div>
       </div>
@@ -3555,12 +3558,13 @@ loadDashboard(false);
               ${t.context ? `<span class="m-item m-ctx">${esc(t.context)}</span>` : ''}
               ${lblChips}
               ${String(t.is_habit).toLowerCase() === 'true' ? `<span class="m-item m-habit">🔥 ${esc(t.streak || '0')}</span>` : ''}
-              ${(STATE.staleIds || []).includes(t.id) ? `<span class="m-item m-stale" title="Не обновлялась >14 дней">🕸 >14д</span>` : ''}
+              ${RC.stale.has(t.id) ? `<span class="m-item m-stale" title="Не обновлялась >14 дней">🕸 >14д</span>` : ''}
+              ${(RC.dup[t.id] && !isDone) ? `<span class="m-dup" title="Найдено ${RC.dup[t.id]} задач с таким названием в проекте. Cmd+K → «Найти дубли»">⚠ дубль</span>` : ''}
               ${t.remind_at_iso && !isDone ? `<span class="m-item" title="Напоминание в Telegram">🔔 ${esc(t.remind_at_iso.slice(11, 16))}</span>` : ''}
               ${t.meet_url ? `<a class="m-item" style="color:var(--ok);text-decoration:none;font-weight:500;" href="${esc(t.meet_url)}" target="_blank" onclick="event.stopPropagation()">📹 Meet</a><button class="m-item" style="background:none;border:none;padding:0 2px;cursor:pointer;color:var(--ok);" title="Скопировать приглашение Meet для коллег" onclick="event.stopPropagation();copyMeetInvite('${escJs(t.id)}')">📋</button>` : ''}
               ${t.doc_url ? `<a class="m-item" style="color:var(--p3);text-decoration:none;" href="${esc(t.doc_url)}" target="_blank" onclick="event.stopPropagation()">📄 Doc</a>` : ''}
-              ${(() => { const ac = (STATE.attachments || []).filter(a => a.task_id === t.id).length; return ac ? `<span class="m-item" title="Прикреплённые файлы и скриншоты">📎 ${ac}</span>` : ''; })()}
-              ${t.recurrence && t.recurrence !== 'none' ? `<span class="m-item">🔁 ${esc(fmtRec(t.recurrence))}</span>` : ''}
+              ${RC.att[t.id] ? `<span class="m-item" title="Прикреплённые файлы и скриншоты">📎 ${RC.att[t.id]}</span>` : ''}
+              ${(t.recurrence && t.recurrence !== 'none') ? `<span class="m-item m-rec" title="Регулярная задача"><span class="rec-ico">↻</span> ${esc(fmtRec(t.recurrence))}</span>` : (cardColId === 'routine' ? `<span class="m-item m-rec" title="Задача в колонке «Рутина» без расписания повтора"><span class="rec-ico">↻</span> Рутина</span>` : '')}
               ${t.time_priority && TP_LABELS[t.time_priority] ? `<span class="m-item m-tp-${esc(t.time_priority)}">${TP_LABELS[t.time_priority]}</span>` : ''}
               ${subs.length ? `<span class="m-item m-sub" onclick="toggleCardSubs('${t.id}', event)" title="Раскрыть подзадачи">🌿 ${doneSub}/${subs.length}</span>` : ''}
               ${isDone ? `<button class="btn btn-sm" style="padding:1px 6px;font-size:11px;line-height:1.3;" title="Отправить эту задачу в архив" onclick="archiveSingleTask('${escJs(t.id)}', event)">📦 В архив</button>` : ''}
@@ -3718,7 +3722,51 @@ loadDashboard(false);
       container.innerHTML = hubHtml + chipsHtml + sectionsHtml;
     }
 
+    /* ---------- Per-render caches (O(1) lookups instead of O(N*M) per card) + duplicate detection ---------- */
+    let RC = { att: {}, stale: new Set(), dup: {} };
+    function normTitleKey(t) {
+      return String(t.title || '').toLowerCase().replace(/\s+/g, ' ').trim() + '|' + String(t.project || '').toLowerCase();
+    }
+    function findDuplicateGroups() {
+      const g = {};
+      STATE.tasks.forEach(t => {
+        if (t.status === 'done') return;
+        const k = normTitleKey(t);
+        if (!k.startsWith('|')) (g[k] = g[k] || []).push(t);
+      });
+      return Object.values(g).filter(a => a.length > 1);
+    }
+    function buildRenderCaches() {
+      const att = {};
+      (STATE.attachments || []).forEach(a => { att[a.task_id] = (att[a.task_id] || 0) + 1; });
+      const dup = {};
+      findDuplicateGroups().forEach(grp => grp.forEach(t => { dup[t.id] = grp.length; }));
+      RC = { att, stale: new Set(STATE.staleIds || []), dup };
+    }
+    let _renderTimer = null;
+    function renderDebounced() {
+      clearTimeout(_renderTimer);
+      _renderTimer = setTimeout(render, 140);
+    }
+    function cleanDuplicates() {
+      const groups = findDuplicateGroups();
+      if (!groups.length) return toast('✅ Дублей не найдено');
+      const toRemove = [];
+      const preview = groups.map(grp => {
+        const sorted = grp.slice().sort((a, b) => String(a.due_iso || '9').localeCompare(String(b.due_iso || '9')));
+        toRemove.push(...sorted.slice(1));
+        return '• ' + sorted[0].title + ' (' + (sorted[0].project || 'Inbox') + ') ×' + grp.length;
+      }).join('\n');
+      if (!confirm('Найдено групп дублей: ' + groups.length + '\n\n' + preview + '\n\nОставить по одной (самую раннюю по сроку), остальные (' + toRemove.length + ') удалить?')) return;
+      const ids = new Set(toRemove.map(t => t.id));
+      STATE.tasks = STATE.tasks.filter(t => !ids.has(t.id));
+      toRemove.forEach(t => { if (!String(t.id).startsWith('TMP-')) google.script.run.apiDeleteTask(ACCESS_KEY, t.id); });
+      saveLocalCache(); renderProjectTree(); render();
+      toast('🧹 Удалено дублей: ' + toRemove.length);
+    }
+
     function render() {
+      buildRenderCaches();
       const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
       const tpFilter = document.getElementById('filter-tp').value;
       const priFilter = document.getElementById('filter-pri').value;
@@ -4914,7 +4962,8 @@ loadDashboard(false);
         { label: '📊 Продуктивность (Карма) и Импорт Todoist', tag: 'Статистика', fn: () => openKarmaModal() },
         { label: '📦 Перейти: Архив', tag: 'Вид', fn: () => setView('archive') },
         { label: '🧠 Перейти: База знаний', tag: 'Вид', fn: () => setView('kb') },
-        { label: '↻ Синхронизировать сейчас', tag: 'Действие', fn: () => loadDashboard(true) }
+        { label: '↻ Синхронизировать сейчас', tag: 'Действие', fn: () => loadDashboard(true) },
+        { label: '🧹 Найти и удалить дубли задач', tag: 'Очистка', fn: () => cleanDuplicates() }
       ];
       STATE.projectsFull.forEach(p => cmds.push({ label: (p.icon || '📁') + ' Проект: ' + p.name, tag: 'Проект', fn: () => selectProject(p.slug) }));
       (STATE.savedFilters || []).forEach(f => cmds.push({ label: (f.icon || '🔍') + ' Фильтр: ' + f.name, tag: 'Фильтр', fn: () => applySavedFilter(f.id) }));
