@@ -2981,14 +2981,10 @@
       const remEl = document.getElementById('tm-remind');
       if (sdEl) sdEl.value = dVal;
       if (ddEl) ddEl.value = dVal;
-      if (!dVal) {
-        if (stEl) stEl.value = '';
-        if (dtEl) dtEl.value = '';
-        if (remEl) remEl.value = '';
-      } else if (stEl && stEl.value && remEl) {
-        remEl.value = dVal + 'T' + stEl.value;
-      }
-      tmSaveMeta(Boolean(!dVal || (stEl && stEl.value)));
+      if (stEl) stEl.value = '';
+      if (dtEl) dtEl.value = '';
+      if (remEl) remEl.value = '';
+      tmSaveMeta(true);
       checkSlotConflict('tm');
     }
     function tmQuickPeriod(days) {
@@ -4440,7 +4436,7 @@ loadDashboard(false);
                 <div class="card-meta"><span>↳ ${esc(x.parent.title)}</span><span>📅 ${esc(x.sub.due_iso.slice(11,16))}</span>${x.sub.remind_at_iso ? `<span>🔔 ${esc(x.sub.remind_at_iso.slice(11,16))}</span>` : ''}</div>
               </div>
             </div>`).join('')}</div></div>` : ''}
-          <div><button class="col-add-btn" onclick="bookFreeSlot('${escJs(targetDay)}T10:00:00${escJs(STATE.tzOffset)}', 60)"><span class="plus">+</span> Запланировать задачу на ${esc(targetDay)}</button></div>
+          <div><button class="col-add-btn" onclick="openQuickAddForDate('${escJs(targetDay)}')"><span class="plus">+</span> Запланировать задачу на ${esc(targetDay)}</button></div>
         </div>`;
 
       document.getElementById('content').innerHTML = navBar + stripHtml + '<div class="day-grid">' + leftHtml + timelineHtml + '</div>';
@@ -4732,10 +4728,10 @@ loadDashboard(false);
       const pop = document.getElementById('resched-pop');
       if (!pop) return;
       pop.innerHTML = `
-        <div style="font-size:11px;color:var(--muted);padding:2px 4px;">Перенести срок:</div>
-        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','today')">☀️ Сегодня 18:00</button>
-        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','tomorrow')">🌅 Завтра 09:00</button>
-        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','nextmon')">📆 След. пн 10:00</button>
+        <div style="font-size:11px;color:var(--muted);padding:2px 4px;">Перенести срок (без времени):</div>
+        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','today')">☀️ Сегодня</button>
+        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','tomorrow')">🌅 Завтра</button>
+        <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','nextmon')">📆 След. пн</button>
         <button class="btn btn-sm" onclick="quickReschedTask('${escJs(taskId)}','clear')">✕ Снять срок</button>`;
       const r = ev.currentTarget.getBoundingClientRect();
       pop.style.left = Math.min(window.innerWidth - 190, Math.max(8, r.left - 130)) + 'px';
@@ -4746,13 +4742,13 @@ loadDashboard(false);
       const pop = document.getElementById('resched-pop'); if (pop) pop.classList.remove('open');
       const now = new Date();
       let iso = '';
-      if (mode === 'today') iso = STATE.todayStr + 'T18:00:00' + STATE.tzOffset;
-      else if (mode === 'tomorrow') iso = toLocalIso(new Date(now.getTime() + 86400000)).slice(0, 10) + 'T09:00:00' + STATE.tzOffset;
+      if (mode === 'today') iso = STATE.todayStr;
+      else if (mode === 'tomorrow') iso = toLocalIso(new Date(now.getTime() + 86400000)).slice(0, 10);
       else if (mode === 'nextmon') {
         const d = new Date(now); d.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7));
-        iso = toLocalIso(d).slice(0, 10) + 'T10:00:00' + STATE.tzOffset;
+        iso = toLocalIso(d).slice(0, 10);
       }
-      const patch = { start_iso: iso, due_iso: iso, remind_at_iso: iso };
+      const patch = { start_iso: iso, due_iso: iso, remind_at_iso: '' };
       const t = STATE.tasks.find(x => x.id === taskId);
       if (t) { Object.assign(t, patch); saveLocalCache(); render(); }
       google.script.run.withSuccessHandler(u => { updateLocalTask(u); toast('📅 Срок обновлён'); })
@@ -5051,8 +5047,8 @@ loadDashboard(false);
       if (!ids.length) return;
       if (action === 'delete' && !confirm('Удалить выбранные задачи (' + ids.length + ')?')) return;
       let payloadVal = val;
-      if (action === 'due' && val === 'today') payloadVal = STATE.todayStr + 'T18:00:00' + STATE.tzOffset;
-      else if (action === 'due' && val === 'tomorrow') payloadVal = toLocalIso(new Date(Date.now() + 86400000)).slice(0, 10) + 'T09:00:00' + STATE.tzOffset;
+      if (action === 'due' && val === 'today') payloadVal = STATE.todayStr;
+      else if (action === 'due' && val === 'tomorrow') payloadVal = toLocalIso(new Date(Date.now() + 86400000)).slice(0, 10);
       toast('⚡ Обновляю ' + ids.length + ' задач...');
       google.script.run.withSuccessHandler(() => {
         toggleBulkMode(false);
@@ -5519,7 +5515,7 @@ loadDashboard(false);
       document.getElementById('ritual-modal-bg').classList.add('open');
     }
     function shutdownRollToTomorrow() {
-      const tomIso = toLocalIso(new Date(Date.now() + 86400000)).slice(0, 10) + 'T09:00:00' + STATE.tzOffset;
+      const tomIso = toLocalIso(new Date(Date.now() + 86400000)).slice(0, 10);
       const ids = STATE.tasks.filter(t => t.status !== 'done' && !t.waiting_for && !isTaskInMutedCol(t) && String(t.is_habit).toLowerCase() !== 'true' && t.due_iso && t.due_iso.slice(0, 10) <= STATE.todayStr).map(t => t.id);
       if (!ids.length) return;
       google.script.run.withSuccessHandler(() => {
