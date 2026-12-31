@@ -734,6 +734,59 @@
     .tl-side-item.P1 { border-left-color: var(--p1); }
     .tl-side-item.P2 { border-left-color: var(--p2); }
     .pomo-time, .cnt, .col-cnt { font-variant-numeric: tabular-nums; }
+    /* Sticky Notes / "Save for Later" Board */
+    .sticky-composer {
+      background: var(--panel); border: 1px solid var(--border-strong); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;
+      max-width: 760px; box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    }
+    .sticky-composer-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .sticky-colors { display: flex; gap: 6px; align-items: center; }
+    .st-dot {
+      width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+      transition: transform .12s, border-color .12s; padding: 0;
+    }
+    .st-dot:hover { transform: scale(1.15); }
+    .st-dot.active { border-color: var(--text); transform: scale(1.15); }
+    .st-dot-amber { background: #f59e0b; }
+    .st-dot-sky { background: #38bdf8; }
+    .st-dot-violet { background: #a78bfa; }
+    .st-dot-emerald { background: #34d399; }
+    .st-dot-rose { background: #fb7185; }
+    .st-dot-slate { background: #94a3b8; }
+    .sticky-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 12px; align-items: start;
+    }
+    .sticky-card {
+      background: var(--card); border: 1px solid var(--border); border-top: 3px solid #f59e0b;
+      border-radius: 12px; padding: 12px 13px; display: flex; flex-direction: column; gap: 8px;
+      transition: transform .12s, box-shadow .15s, border-color .15s; position: relative;
+    }
+    .sticky-card:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,0.28); }
+    .sticky-card.st-amber { border-top-color: #f59e0b; background: linear-gradient(180deg, rgba(245,158,11,0.09) 0%, var(--card) 42%); }
+    .sticky-card.st-sky { border-top-color: #38bdf8; background: linear-gradient(180deg, rgba(56,189,248,0.09) 0%, var(--card) 42%); }
+    .sticky-card.st-violet { border-top-color: #a78bfa; background: linear-gradient(180deg, rgba(167,139,250,0.10) 0%, var(--card) 42%); }
+    .sticky-card.st-emerald { border-top-color: #34d399; background: linear-gradient(180deg, rgba(52,211,153,0.09) 0%, var(--card) 42%); }
+    .sticky-card.st-rose { border-top-color: #fb7185; background: linear-gradient(180deg, rgba(251,113,133,0.10) 0%, var(--card) 42%); }
+    .sticky-card.st-slate { border-top-color: #94a3b8; background: linear-gradient(180deg, rgba(148,163,184,0.08) 0%, var(--card) 42%); }
+    .sticky-card.is-pinned { box-shadow: 0 0 0 1px rgba(245,158,11,0.35); }
+    .sticky-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .sticky-cat { font-size: 11px; font-weight: 600; color: var(--text-2); background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 99px; }
+    .sticky-title { font-size: 14.5px; font-weight: 700; line-height: 1.35; word-break: break-word; }
+    .sticky-body { font-size: 13px; color: var(--text-2); line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .sticky-link {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #7dd3fc;
+      background: rgba(56,189,248,0.10); border: 1px solid rgba(56,189,248,0.22);
+      padding: 4px 8px; border-radius: 8px; text-decoration: none; max-width: 100%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .sticky-link:hover { background: rgba(56,189,248,0.18); }
+    .sticky-link.is-file { color: #6ee7b7; background: rgba(52,211,153,0.10); border-color: rgba(52,211,153,0.25); }
+    .sticky-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding-top: 6px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted);
+    }
     @media (max-width: 860px) {
       .tl-shell { grid-template-columns: 1fr; }
       .tl-block { min-height: 40px !important; }
@@ -829,6 +882,7 @@
       <button class="nav-btn active" data-view="board" onclick="setView('board')"><span class="nav-left">🗂 Доска / Все</span><span class="cnt" id="cnt-all">0</span></button>
       <button class="nav-btn" data-view="today" onclick="setView('today')"><span class="nav-left">📅 День / План</span><span class="cnt" id="cnt-today">0</span></button>
       <button class="nav-btn" data-view="inbox" onclick="setView('inbox')"><span class="nav-left">📥 Входящие</span><span class="cnt" id="cnt-inbox">0</span></button>
+      <button class="nav-btn" data-view="later" onclick="setView('later')"><span class="nav-left">📌 На потом</span><span class="cnt" id="cnt-later">0</span></button>
       <button class="nav-btn" data-view="upcoming" onclick="setView('upcoming')"><span class="nav-left">🗓 Предстоящие</span><span class="cnt" id="cnt-week">0</span></button>
       <button class="nav-btn" data-view="waiting" onclick="setView('waiting')"><span class="nav-left">⏳ Жду ответа</span><span class="cnt" id="cnt-waiting">0</span></button>
       <button class="nav-btn" data-view="habits" onclick="setView('habits')"><span class="nav-left">🔥 Привычки</span><span class="cnt" id="cnt-habits">0</span></button>
@@ -1602,6 +1656,7 @@
       attachments: [], savedFilters: [], favorites: [], productivityStats: null,
       weekBlueprint: [], tlMode: '3day', tlAnchor: '',
       activeFilterId: '', showProjectDone: false, hideDoneSubs: (localStorage.getItem('tm_hide_done_subs') === '1'),
+      laterTopic: '', laterColor: 'amber', editingLaterId: '',
       bulkMode: false, bulkIds: {},
       calMode: 'week', calAnchor: '', commentsCache: {}
     };
@@ -3636,6 +3691,244 @@ loadDashboard(false);
         </div>`;
     }
 
+    /* ---------- Sticky Notes / "Save for Later" Board ---------- */
+    const STICKY_COLORS = ['amber', 'sky', 'violet', 'emerald', 'rose', 'slate'];
+    function isLaterItem(k) {
+      return Boolean(k && String(k.topic || '').trim().startsWith('📌'));
+    }
+    function parseLaterMeta(k) {
+      const rawTags = String((k && k.tags) || '').split(',').map(s => s.trim()).filter(Boolean);
+      let color = 'amber', pinned = false;
+      const cleanTags = [];
+      rawTags.forEach(t => {
+        if (t.startsWith('color:')) color = t.slice(6) || 'amber';
+        else if (t === 'pin:1') pinned = true;
+        else cleanTags.push(t);
+      });
+      if (!STICKY_COLORS.includes(color)) color = 'amber';
+      return { color, pinned, cleanTags };
+    }
+    function buildLaterTags(cleanTags, color, pinned) {
+      const arr = (cleanTags || []).filter(Boolean);
+      arr.push('color:' + (color || 'amber'));
+      if (pinned) arr.push('pin:1');
+      return arr.join(', ');
+    }
+    function selectLaterTopic(tp) { STATE.laterTopic = tp; render(); }
+    function pickLaterColor(c) {
+      STATE.laterColor = c;
+      document.querySelectorAll('.sticky-composer .st-dot').forEach(el => el.classList.toggle('active', el.dataset.color === c));
+    }
+    function submitNewSticky() {
+      const titleEl = document.getElementById('st-new-title');
+      const bodyEl = document.getElementById('st-new-body');
+      const urlEl = document.getElementById('st-new-url');
+      const catEl = document.getElementById('st-new-cat');
+      let title = (titleEl && titleEl.value.trim()) || '';
+      let body = (bodyEl && bodyEl.value.trim()) || '';
+      let url = (urlEl && urlEl.value.trim()) || '';
+      if (!url) {
+        const m = (title + ' ' + body).match(/https?:\/\/[^\s<>)]+/i);
+        if (m) url = m[0];
+      }
+      if (!title && !body && !url) return toast('Напиши текст или вставь ссылку');
+      if (!title) title = body ? body.split('\n')[0].slice(0, 72) : url.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 64);
+      let topic = (catEl && catEl.value) || '📌 Идеи';
+      if (topic === 'auto') {
+        topic = (url && /youtu\.?be|tiktok|instagram\.com\/reel|vimeo/i.test(url)) ? '📌 Видео' : (url ? '📌 Ссылки' : '📌 Идеи');
+      }
+      const tags = buildLaterTags([], STATE.laterColor || 'amber', false);
+      const tmpId = 'TMP-KB-' + Date.now();
+      const tmpItem = {
+        id: tmpId, title, topic, tags, summary: body, source_url: url, doc_url: '',
+        created_at: toLocalIso(new Date()), updated_at: toLocalIso(new Date())
+      };
+      STATE.knowledgeBase.unshift(tmpItem);
+      saveLocalCache(); render();
+      toast('📌 Стикер добавлен');
+      google.script.run.withSuccessHandler(saved => {
+        if (saved && saved.id) {
+          const i = STATE.knowledgeBase.findIndex(x => x.id === tmpId);
+          if (i >= 0) STATE.knowledgeBase[i] = saved;
+          saveLocalCache(); render();
+        }
+      }).withFailureHandler(e => toast('Ошибка сохранения: ' + e.message))
+        .apiCreateKbItem(ACCESS_KEY, { is_later: true, title, topic, tags, summary: body, source_url: url });
+    }
+    function toggleStickyPin(id, ev) {
+      if (ev) ev.stopPropagation();
+      const k = STATE.knowledgeBase.find(x => x.id === id);
+      if (!k) return;
+      const meta = parseLaterMeta(k);
+      k.tags = buildLaterTags(meta.cleanTags, meta.color, !meta.pinned);
+      saveLocalCache(); render();
+      if (!String(id).startsWith('TMP-')) {
+        google.script.run.apiCreateKbItem(ACCESS_KEY, { is_later: true, id: k.id, topic: k.topic, tags: k.tags });
+      }
+    }
+    function cycleStickyColor(id, ev) {
+      if (ev) ev.stopPropagation();
+      const k = STATE.knowledgeBase.find(x => x.id === id);
+      if (!k) return;
+      const meta = parseLaterMeta(k);
+      const next = STICKY_COLORS[(STICKY_COLORS.indexOf(meta.color) + 1) % STICKY_COLORS.length];
+      k.tags = buildLaterTags(meta.cleanTags, next, meta.pinned);
+      saveLocalCache(); render();
+      if (!String(id).startsWith('TMP-')) {
+        google.script.run.apiCreateKbItem(ACCESS_KEY, { is_later: true, id: k.id, topic: k.topic, tags: k.tags });
+      }
+    }
+    function startEditSticky(id, ev) {
+      if (ev) ev.stopPropagation();
+      STATE.editingLaterId = (STATE.editingLaterId === id) ? '' : id;
+      render();
+    }
+    function saveEditSticky(id) {
+      const k = STATE.knowledgeBase.find(x => x.id === id);
+      if (!k) return;
+      const meta = parseLaterMeta(k);
+      k.title = (document.getElementById('st-ed-title-' + id).value || '').trim() || k.title;
+      k.summary = (document.getElementById('st-ed-body-' + id).value || '').trim();
+      k.source_url = (document.getElementById('st-ed-url-' + id).value || '').trim();
+      k.topic = document.getElementById('st-ed-cat-' + id).value || k.topic;
+      STATE.editingLaterId = '';
+      saveLocalCache(); render();
+      toast('💾 Стикер обновлён');
+      if (!String(id).startsWith('TMP-')) {
+        google.script.run.apiCreateKbItem(ACCESS_KEY, {
+          is_later: true, id: k.id, title: k.title, topic: k.topic,
+          tags: buildLaterTags(meta.cleanTags, meta.color, meta.pinned),
+          summary: k.summary, source_url: k.source_url, doc_url: k.doc_url || ''
+        });
+      }
+    }
+    function convertStickyToTask(id, ev) {
+      if (ev) ev.stopPropagation();
+      const k = STATE.knowledgeBase.find(x => x.id === id);
+      if (!k) return;
+      const payload = {
+        title: k.title || 'Задача из стикера',
+        project: 'Inbox',
+        stage: 'todo',
+        priority: 'P3',
+        notes: [k.summary, k.source_url ? ('Ссылка: ' + k.source_url) : ''].filter(Boolean).join('\n'),
+        doc_url: k.doc_url || k.source_url || ''
+      };
+      toast('➡️ Создаю задачу во Входящих...');
+      google.script.run.withSuccessHandler(created => {
+        if (created && created.id) {
+          STATE.tasks.unshift(created);
+          saveLocalCache(); renderProjectTree(); render();
+          toast('✅ Задача создана во Входящих', () => openTaskModal(created.id));
+        }
+      }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiCreateTask(ACCESS_KEY, payload);
+    }
+    function renderLaterView(q) {
+      const container = document.getElementById('content');
+      const allLater = (STATE.knowledgeBase || []).filter(isLaterItem);
+      const catCounts = {};
+      let pinCnt = 0;
+      allLater.forEach(k => {
+        const tp = (k.topic || '📌 Идеи').trim();
+        catCounts[tp] = (catCounts[tp] || 0) + 1;
+        if (parseLaterMeta(k).pinned) pinCnt++;
+      });
+      const cats = ['📌 Ссылки', '📌 Видео', '📌 Файлы', '📌 Голосовые', '📌 Идеи'];
+      Object.keys(catCounts).forEach(c => { if (!cats.includes(c)) cats.push(c); });
+
+      const composerHtml = `
+        <div class="sticky-composer">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="st-new-title" placeholder="Заголовок стикера (необязательно)..." style="flex:1;min-width:180px;font-weight:600;" onkeydown="if(event.key==='Enter'&&event.ctrlKey)submitNewSticky()" />
+            <select id="st-new-cat" style="width:150px;">
+              <option value="auto">✨ Авто-тип</option>
+              <option value="📌 Идеи">💡 Идеи</option>
+              <option value="📌 Ссылки">🔗 Ссылки</option>
+              <option value="📌 Видео">🎬 Видео</option>
+              <option value="📌 Файлы">📎 Файлы</option>
+              <option value="📌 Голосовые">🎙 Голосовые</option>
+            </select>
+          </div>
+          <textarea id="st-new-body" class="auto-grow" rows="2" placeholder="Заметка, мысль, цитата или вставь ссылку (Ctrl+Enter — сохранить)..." oninput="autoGrow(this)" onkeydown="if(event.key==='Enter'&&event.ctrlKey)submitNewSticky()"></textarea>
+          <div class="sticky-composer-row">
+            <input id="st-new-url" type="url" placeholder="🔗 Ссылка (https://...) — подхватится и из текста" style="flex:1;min-width:200px;font-size:12.5px;" onkeydown="if(event.key==='Enter')submitNewSticky()" />
+            <div class="sticky-colors" title="Цвет стикера">
+              ${STICKY_COLORS.map(c => `<button type="button" class="st-dot st-dot-${c} ${(STATE.laterColor||'amber')===c?'active':''}" data-color="${c}" onclick="pickLaterColor('${c}')"></button>`).join('')}
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="submitNewSticky()">📌 Сохранить стикер</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);">💡 Из Telegram: просто скинь боту ссылку, файл, фото или надиктуй «на потом ...» (или команду <code>/save ...</code>) — стикер появится здесь автоматически.</div>
+        </div>`;
+
+      const chipsHtml = `
+        <div class="kb-topic-chips" style="margin-bottom:12px;">
+          <button class="chip-btn ${!STATE.laterTopic ? 'active' : ''}" onclick="selectLaterTopic('')">Все (${allLater.length})</button>
+          ${pinCnt ? `<button class="chip-btn ${STATE.laterTopic === '__pinned__' ? 'active' : ''}" onclick="selectLaterTopic('__pinned__')">📌 Закреплённые (${pinCnt})</button>` : ''}
+          ${cats.filter(c => catCounts[c]).map(c => `<button class="chip-btn ${STATE.laterTopic === c ? 'active' : ''}" onclick="selectLaterTopic('${escJs(c)}')">${esc(c)} (${catCounts[c]})</button>`).join('')}
+        </div>`;
+
+      const items = allLater.filter(k => {
+        const meta = parseLaterMeta(k);
+        if (STATE.laterTopic === '__pinned__' && !meta.pinned) return false;
+        if (STATE.laterTopic && STATE.laterTopic !== '__pinned__' && (k.topic || '').trim() !== STATE.laterTopic) return false;
+        if (q && !(k.title + ' ' + k.topic + ' ' + k.tags + ' ' + k.summary + ' ' + (k.source_url || '')).toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => {
+        const pa = parseLaterMeta(a).pinned ? 1 : 0;
+        const pb = parseLaterMeta(b).pinned ? 1 : 0;
+        if (pa !== pb) return pb - pa;
+        return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+      });
+
+      const cardsHtml = items.length ? ('<div class="sticky-grid">' + items.map(k => {
+        const meta = parseLaterMeta(k);
+        const isEd = STATE.editingLaterId === k.id;
+        let urlLabel = '';
+        if (k.source_url) {
+          try { const u = new URL(k.source_url); urlLabel = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? u.pathname.slice(0, 28) : ''); }
+          catch (_) { urlLabel = k.source_url.slice(0, 38); }
+        }
+        if (isEd) {
+          return `
+            <div class="sticky-card st-${meta.color}">
+              <input id="st-ed-title-${esc(k.id)}" value="${esc(k.title)}" placeholder="Заголовок" style="font-weight:600;" />
+              <select id="st-ed-cat-${esc(k.id)}">
+                ${cats.map(c => `<option value="${esc(c)}" ${(k.topic||'')===c?'selected':''}>${esc(c)}</option>`).join('')}
+              </select>
+              <textarea id="st-ed-body-${esc(k.id)}" rows="4" placeholder="Текст заметки">${esc(k.summary || '')}</textarea>
+              <input id="st-ed-url-${esc(k.id)}" type="url" value="${esc(k.source_url || '')}" placeholder="https://..." />
+              <div style="display:flex;gap:6px;justify-content:flex-end;">
+                <button class="btn btn-sm btn-ghost" onclick="startEditSticky('${escJs(k.id)}',event)">Отмена</button>
+                <button class="btn btn-sm btn-primary" onclick="saveEditSticky('${escJs(k.id)}')">Сохранить</button>
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="sticky-card st-${meta.color} ${meta.pinned ? 'is-pinned' : ''}">
+            <div class="sticky-top">
+              <span class="sticky-cat">${esc(k.topic || '📌 Идеи')}</span>
+              <div style="display:flex;gap:2px;">
+                <button class="icon-btn" style="width:24px;height:24px;font-size:12px;${meta.pinned ? 'color:#f59e0b;' : ''}" title="${meta.pinned ? 'Открепить' : 'Закрепить сверху'}" onclick="toggleStickyPin('${escJs(k.id)}',event)">📌</button>
+                <button class="icon-btn" style="width:24px;height:24px;font-size:12px;" title="Сменить цвет стикера" onclick="cycleStickyColor('${escJs(k.id)}',event)">🎨</button>
+                <button class="icon-btn" style="width:24px;height:24px;font-size:12px;" title="Редактировать" onclick="startEditSticky('${escJs(k.id)}',event)">✏️</button>
+                <button class="icon-btn" style="width:24px;height:24px;font-size:12px;" title="Удалить" onclick="onDeleteKb('${escJs(k.id)}',event)">🗑</button>
+              </div>
+            </div>
+            <div class="sticky-title">${esc(k.title)}</div>
+            ${k.summary && k.summary !== k.title ? `<div class="sticky-body">${esc(k.summary)}</div>` : ''}
+            ${k.source_url ? `<a class="sticky-link" href="${esc(k.source_url)}" target="_blank" rel="noopener">🔗 ${esc(urlLabel)}</a>` : ''}
+            ${k.doc_url ? `<a class="sticky-link is-file" href="${esc(k.doc_url)}" target="_blank" rel="noopener">📎 Открыть файл на Диске</a>` : ''}
+            ${meta.cleanTags.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;">${meta.cleanTags.map(t => `<span style="font-size:10.5px;color:var(--muted);background:rgba(255,255,255,0.05);padding:1px 6px;border-radius:99px;">#${esc(t)}</span>`).join('')}</div>` : ''}
+            <div class="sticky-foot">
+              <span>${esc(String(k.created_at || '').slice(0, 10))}</span>
+              <button class="btn btn-sm" style="padding:2px 8px;font-size:11px;" title="Создать задачу во Входящих из этого стикера" onclick="convertStickyToTask('${escJs(k.id)}',event)">➡️ В задачу</button>
+            </div>
+          </div>`;
+      }).join('') + '</div>') : '<div class="empty">📌 Доска «На потом» пока пуста. Создай стикер выше или скинь ссылку / файл / голосовое «на потом» в Telegram-бот!</div>';
+
+      container.innerHTML = composerHtml + chipsHtml + cardsHtml;
+    }
+
     function renderKbCard(k) {
       return `
         <div class="kb-card" onclick="openKbModal('${escJs(k.id)}')">
@@ -3654,7 +3947,7 @@ loadDashboard(false);
 
     function renderKbView(q) {
       const container = document.getElementById('content');
-      const allKb = STATE.knowledgeBase || [];
+      const allKb = (STATE.knowledgeBase || []).filter(k => !isLaterItem(k));
       const topicCounts = {};
       allKb.forEach(k => {
         const tp = (k.topic || 'Общее').trim() || 'Общее';
@@ -3799,15 +4092,17 @@ loadDashboard(false);
       const ch = document.getElementById('cnt-habits'); if (ch) ch.textContent = open.filter(t => String(t.is_habit).toLowerCase() === 'true').length || '';
       document.getElementById('cnt-done').textContent = all.filter(t => t.status === 'done').length || '';
       const ca = document.getElementById('cnt-archive'); if (ca) ca.textContent = STATE.archiveCount || '';
-      document.getElementById('cnt-kb').textContent = STATE.knowledgeBase.length || '';
+      const cl = document.getElementById('cnt-later'); if (cl) cl.textContent = (STATE.knowledgeBase || []).filter(isLaterItem).length || '';
+      document.getElementById('cnt-kb').textContent = (STATE.knowledgeBase || []).filter(k => !isLaterItem(k)).length || '';
 
       const isKb = STATE.view === 'kb';
+      const isLater = STATE.view === 'later';
       const isArch = STATE.view === 'archive';
-      document.getElementById('filterbar').style.display = (isKb || isArch) ? 'none' : 'flex';
+      document.getElementById('filterbar').style.display = (isKb || isLater || isArch) ? 'none' : 'flex';
       const mfBtn = document.getElementById('btn-mob-filters');
       if (mfBtn) {
         const activeFilters = (tpFilter ? 1 : 0) + (priFilter ? 1 : 0) + (recFilter ? 1 : 0) + (ctxFilter ? 1 : 0) + (STATE.quick15Only ? 1 : 0);
-        mfBtn.style.display = isKb ? 'none' : '';
+        mfBtn.style.display = (isKb || isLater) ? 'none' : '';
         mfBtn.textContent = activeFilters ? ('⚙️ Фильтры (' + activeFilters + ')') : '⚙️ Фильтры';
       }
       document.getElementById('layout-seg').style.display = (STATE.view === 'board') ? 'inline-flex' : 'none';
@@ -3853,11 +4148,12 @@ loadDashboard(false);
           ` <button class="btn btn-sm btn-ghost" onclick="openProjectModal('${escJs(ap.slug)}')">+ Подпроект</button>`;
       } else bc.innerHTML = '';
 
-      const titles = { board:'🗂 Канбан-доска', today:'📅 Сегодня', inbox:'📥 Входящие', upcoming:'🗓 Предстоящие (7 дней)', waiting:'⏳ Жду ответа', habits:'🔥 Привычки', done:'✅ Выполненные', archive:'📦 Архив', kb:'🧠 База знаний' };
-      const activeTitle = (ap && !isKb && !isArch) ? ((ap.icon || '#') + ' ' + ap.name) : titles[STATE.view];
+      const titles = { board:'🗂 Канбан-доска', today:'📅 Сегодня', inbox:'📥 Входящие', later:'📌 На потом (стикеры и ссылки)', upcoming:'🗓 Предстоящие (7 дней)', waiting:'⏳ Жду ответа', habits:'🔥 Привычки', done:'✅ Выполненные', archive:'📦 Архив', kb:'🧠 База знаний' };
+      const activeTitle = (ap && !isKb && !isLater && !isArch) ? ((ap.icon || '#') + ' ' + ap.name) : titles[STATE.view];
       document.getElementById('view-title').textContent = activeTitle;
       const mt = document.getElementById('mob-title'); if (mt) mt.textContent = activeTitle;
       if (isKb) return renderKbView(q);
+      if (isLater) return renderLaterView(q);
 
       const projNames = getProjectDescendantNames(STATE.projectSlug);
       let list = all.filter(t => {
@@ -4993,6 +5289,7 @@ loadDashboard(false);
         { label: '🗓 Перейти: Календарная сетка', tag: 'Вид', fn: () => { setView('board'); setLayout('calendar'); } },
         { label: '📊 Продуктивность (Карма) и Импорт Todoist', tag: 'Статистика', fn: () => openKarmaModal() },
         { label: '📦 Перейти: Архив', tag: 'Вид', fn: () => setView('archive') },
+        { label: '📌 Перейти: На потом (стикеры)', tag: 'Вид', fn: () => setView('later') },
         { label: '🧠 Перейти: База знаний', tag: 'Вид', fn: () => setView('kb') },
         { label: '↻ Синхронизировать сейчас', tag: 'Действие', fn: () => loadDashboard(true) },
         { label: '🧹 Найти и удалить дубли задач', tag: 'Очистка', fn: () => cleanDuplicates() }
