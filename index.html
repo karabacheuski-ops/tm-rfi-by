@@ -2182,7 +2182,41 @@
       google.script.run.withFailureHandler(e => toast('Ошибка: ' + e.message))
         .apiUpdateTask(ACCESS_KEY, taskId, { project: projName });
     }
+    function dedupeProjects(list) {
+      if (!Array.isArray(list)) return [];
+      const childCounts = {};
+      list.forEach(p => { if (p && p.parent_slug) childCounts[p.parent_slug] = (childCounts[p.parent_slug] || 0) + 1; });
+      const byName = new Map();
+      const slugRemap = {};
+      list.forEach(p => {
+        if (!p || !p.name) return;
+        const key = String(p.name).trim().toLowerCase();
+        const prev = byName.get(key);
+        if (!prev) {
+          byName.set(key, p);
+        } else {
+          // Prefer the entry that has children or a parent_slug
+          const pScore = (childCounts[p.slug] || 0) * 10 + (p.parent_slug ? 2 : 0) + ((p.columns && p.columns.length) ? 1 : 0);
+          const prevScore = (childCounts[prev.slug] || 0) * 10 + (prev.parent_slug ? 2 : 0) + ((prev.columns && prev.columns.length) ? 1 : 0);
+          if (pScore > prevScore) {
+            slugRemap[prev.slug] = p.slug;
+            byName.set(key, p);
+          } else {
+            slugRemap[p.slug] = prev.slug;
+          }
+        }
+      });
+      const out = Array.from(byName.values()).map(p => {
+        const mappedParent = (p.parent_slug && slugRemap[p.parent_slug]) ? slugRemap[p.parent_slug] : (p.parent_slug || '');
+        return mappedParent !== (p.parent_slug || '') ? Object.assign({}, p, { parent_slug: mappedParent }) : p;
+      });
+      if (STATE.projectSlug && slugRemap[STATE.projectSlug]) STATE.projectSlug = slugRemap[STATE.projectSlug];
+      STATE._dupProjectSlugs = Object.keys(slugRemap);
+      return out;
+    }
+
     function renderProjectTree() {
+      STATE.projectsFull = dedupeProjects(STATE.projectsFull);
       const container = document.getElementById('project-tree');
       const roots = STATE.projectsFull.filter(p => {
         const sl = String(p.slug || '').toLowerCase();
@@ -2264,11 +2298,19 @@
     function submitProject() {
       const name = document.getElementById('proj-name').value.trim();
       if (!name) return toast('Введи название');
+      const existing = STATE.projectsFull.find(p => String(p.name || '').trim().toLowerCase() === name.toLowerCase());
+      if (existing) {
+        closeModal('proj-modal-bg');
+        selectProject(existing.slug);
+        return toast('Проект «' + existing.name + '» уже существует — открыт');
+      }
       const payload = { name, icon: document.getElementById('proj-icon').value.trim() || '📁', parent_slug: document.getElementById('proj-parent').value };
       closeModal('proj-modal-bg');
       toast('Создаю проект...');
       google.script.run.withSuccessHandler(created => {
-        STATE.projectsFull.push(created); STATE.projectSlug = created.slug; STATE.view = 'board';
+        STATE.projectsFull.push(created);
+        STATE.projectsFull = dedupeProjects(STATE.projectsFull);
+        STATE.projectSlug = created.slug; STATE.view = 'board';
         saveLocalCache(); renderProjectTree(); render(); toast('✅ Проект создан');
       }).withFailureHandler(e => toast('Ошибка: ' + e.message)).apiSaveProject(ACCESS_KEY, payload);
     }
